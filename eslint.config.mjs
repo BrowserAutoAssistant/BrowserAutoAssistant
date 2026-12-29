@@ -133,7 +133,7 @@ export default defineConfig(
             {
               group: ['@baa-project/*', '**/projects/**'],
               message:
-                '@baa/desktop 框架代码禁止直接引用业务项目，请通过 virtual:eaa-bundled-project 或 project-loader 注入。'
+                '@baa/desktop 框架代码禁止直接引用业务项目，请通过 virtual:baa-bundled-project 或 project-loader 注入。'
             }
           ]
         }

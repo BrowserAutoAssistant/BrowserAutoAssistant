@@ -19,7 +19,7 @@ export { resolveAppIdentity, resolveUserConfigPath, type ResolvedAppIdentity }
 export interface BootstrapAppOptions {
   /** 构建期默认绑定的业务项目（可选；若省略则作为通用壳启动） */
   bundledProject?: BundledProjectSource | null
-  /** 是否允许运行期通过 --project-dir / EAA_PROJECT_DIR 加载外部项目目录（单业务内嵌模式默认关闭） */
+  /** 是否允许运行期通过 --project-dir / BAA_PROJECT_DIR 加载外部项目目录（单业务内嵌模式默认关闭） */
   allowExternalProject?: boolean
   /** 兼容直接传入单项目插件的写法 */
   plugin?: ProjectPlugin
@@ -135,7 +135,7 @@ export async function bootstrapApp(options: BootstrapAppOptions = {}): Promise<v
   if (runtimeProject.ignoredExternalProjectDir) {
     backendLogger.warn(
       'system',
-      `已忽略外部项目目录 (${runtimeProject.ignoredExternalProjectDir})：当前为独立内嵌构建，默认禁止运行期加载外部插件；如需热切换请使用通用壳或构建时设置 EAA_ALLOW_EXTERNAL_PROJECT=1`
+      `已忽略外部项目目录 (${runtimeProject.ignoredExternalProjectDir})：当前为独立内嵌构建，默认禁止运行期加载外部插件；如需热切换请使用通用壳或构建时设置 BAA_ALLOW_EXTERNAL_PROJECT=1`
     )
   }
 
@@ -147,7 +147,7 @@ export async function bootstrapApp(options: BootstrapAppOptions = {}): Promise<v
   } else if (runtimeProject.source === 'shell') {
     backendLogger.warn(
       'system',
-      '当前以通用壳模式运行（未绑定业务项目）。可通过 --project-dir 或 EAA_PROJECT_DIR 指定外部项目目录。'
+      '当前以通用壳模式运行（未绑定业务项目）。可通过 --project-dir 或 BAA_PROJECT_DIR 指定外部项目目录。'
     )
   }
 

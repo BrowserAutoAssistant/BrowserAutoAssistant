@@ -1,4 +1,4 @@
-declare module 'virtual:eaa-bundled-project' {
+declare module 'virtual:baa-bundled-project' {
   import type { ProjectPlugin } from '@baa/sdk'
 
   export const projectPlugin: ProjectPlugin | null

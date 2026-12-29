@@ -1,4 +1,4 @@
-import { allowExternalProject, bundledProjectDir, projectPlugin } from 'virtual:eaa-bundled-project'
+import { allowExternalProject, bundledProjectDir, projectPlugin } from 'virtual:baa-bundled-project'
 import { bootstrapApp } from './bootstrap'
 
 void bootstrapApp({

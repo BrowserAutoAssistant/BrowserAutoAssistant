@@ -160,7 +160,7 @@ export class BrowserController extends EventEmitter {
     if (typeof this.defaultUserDataDir === 'function') {
       return this.defaultUserDataDir()
     }
-    return this.defaultUserDataDir?.trim() || join(tmpdir(), 'eaa-browser-profile')
+    return this.defaultUserDataDir?.trim() || join(tmpdir(), 'baa-browser-profile')
   }
 
   getStatus(): BrowserStatus {

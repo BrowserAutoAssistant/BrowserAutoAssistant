@@ -34,8 +34,8 @@ cd BrowserAutoAssistant
 pnpm install
 
 # Development
-pnpm dev                     # Launch the default business project (selected via EAA_PROJECT, or auto-selected if only one exists under projects/)
-pnpm dev:shell               # Launch the business-free generic desktop shell (optionally with EAA_PROJECT_DIR=<external-dir>)
+pnpm dev                     # Launch the default business project (selected via BAA_PROJECT, or auto-selected if only one exists under projects/)
+pnpm dev:shell               # Launch the business-free generic desktop shell (optionally with BAA_PROJECT_DIR=<external-dir>)
 
 # Static checks & tests
 pnpm typecheck               # Run TypeScript type checks per package (auto-discovers all business projects under projects/*)
@@ -53,7 +53,7 @@ pnpm build:unpack            # Generate an unpacked standalone desktop app (proj
 pnpm build:win / build:mac / build:linux
 ```
 
-To add a new business project, simply create a package under `projects/<name>/` (`package.json`, `tsconfig.json`, `src/index.ts`). Root scripts and type checking automatically discover it without modifying root configuration. When multiple projects exist, select one with `EAA_PROJECT=<name>` or `pnpm --filter @baa-project/<name> <script>`.
+To add a new business project, simply create a package under `projects/<name>/` (`package.json`, `tsconfig.json`, `src/index.ts`). Root scripts and type checking automatically discover it without modifying root configuration. When multiple projects exist, select one with `BAA_PROJECT=<name>` or `pnpm --filter @baa-project/<name> <script>`.
 
 If Electron binary downloads are slow, specify a mirror before the first install:
 
@@ -102,7 +102,7 @@ scripts/
 
 - `@baa/sdk`: Lowest-level pure contract package with zero Electron dependencies; cannot import `core`, `desktop`, or any business project.
 - `@baa/core`: Pure Node.js engine depending only on `@baa/sdk` and `playwright-core`; cannot import `electron`, `desktop`, or any business project. The `workflow` submodule cannot depend on the concrete `BrowserController` implementation.
-- `@baa/desktop`: Generic desktop shell; cannot directly import `projects/*`. Integrates business projects via the build-time virtual module `virtual:eaa-bundled-project` and runtime `project-loader`.
+- `@baa/desktop`: Generic desktop shell; cannot directly import `projects/*`. Integrates business projects via the build-time virtual module `virtual:baa-bundled-project` and runtime `project-loader`.
 - `projects/*/src`: Business source code may only import framework capabilities from `@baa/sdk`; importing `@baa/core`, `@baa/desktop`, or `electron` is forbidden.
 - `projects/*/tests`: Business tests may only use `@baa/sdk` and the controlled testing entry `@baa/core/testing`.
 
@@ -114,11 +114,11 @@ scripts/
    - Build the business plugin package first: `pnpm build:plugin` (outputs to `projects/<name>/dist-plugin/` containing `plugin.mjs`, `interface.json`, `tasks/`, `project.json`, optional `icon.png`, and isolated `node_modules/`).
    - Point the generic shell to that directory via CLI flag (`--project-dir`) or environment variable:
      ```bash
-     EAA_PROJECT_DIR=/path/to/dist-plugin pnpm dev:shell
+     BAA_PROJECT_DIR=/path/to/dist-plugin pnpm dev:shell
      ```
-   - For security, standalone single-project builds disable runtime external project overrides by default (preventing external code injection via environment variables or CLI flags). If you explicitly want a packaged build to support `--project-dir` / `EAA_PROJECT_DIR`, enable it at build time:
+   - For security, standalone single-project builds disable runtime external project overrides by default (preventing external code injection via environment variables or CLI flags). If you explicitly want a packaged build to support `--project-dir` / `BAA_PROJECT_DIR`, enable it at build time:
      ```bash
-     EAA_ALLOW_EXTERNAL_PROJECT=1 pnpm build:unpack
+     BAA_ALLOW_EXTERNAL_PROJECT=1 pnpm build:unpack
      ```
    - User task queue configurations for external projects are isolated automatically under `userData/projects/<id>/workflow-config.json` without overwriting the default app's configuration.
 

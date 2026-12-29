@@ -236,7 +236,7 @@ describe('option-resolver', () => {
   })
 
   it('ignores the legacy queue setting on load and drops it on save', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'eaa-config-test-'))
+    const dir = mkdtempSync(join(tmpdir(), 'baa-config-test-'))
     try {
       const configPath = join(dir, 'workflow-config.json')
       const config = {
@@ -271,7 +271,7 @@ describe('option-resolver', () => {
       mode: 'simple'
     })
 
-    const dir = mkdtempSync(join(tmpdir(), 'eaa-config-test-'))
+    const dir = mkdtempSync(join(tmpdir(), 'baa-config-test-'))
     try {
       const configPath = join(dir, 'workflow-config.json')
       saveUserWorkflowConfig(
@@ -313,7 +313,7 @@ describe('option-resolver', () => {
 
   it('persists and loads workflow config asynchronously without racing concurrent saves', async () => {
     const iface = createBaseInterface()
-    const dir = mkdtempSync(join(tmpdir(), 'eaa-config-async-test-'))
+    const dir = mkdtempSync(join(tmpdir(), 'baa-config-async-test-'))
     try {
       const configPath = join(dir, 'workflow-config.json')
       await Promise.all([

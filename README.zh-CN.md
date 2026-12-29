@@ -34,8 +34,8 @@ cd BrowserAutoAssistant
 pnpm install
 
 # 开发调试
-pnpm dev                     # 启动默认业务项目（EAA_PROJECT 指定；projects/ 下仅有一个项目时自动选中）
-pnpm dev:shell               # 启动零业务的通用桌面壳（可叠加 EAA_PROJECT_DIR=<外置目录>）
+pnpm dev                     # 启动默认业务项目（BAA_PROJECT 指定；projects/ 下仅有一个项目时自动选中）
+pnpm dev:shell               # 启动零业务的通用桌面壳（可叠加 BAA_PROJECT_DIR=<外置目录>）
 
 # 静态检查与测试
 pnpm typecheck               # 按包独立执行全部 TypeScript 类型检查（自动发现 projects/* 下的全部业务项目）
@@ -53,7 +53,7 @@ pnpm build:unpack            # 生成未封装独立桌面应用（projects/<nam
 pnpm build:win / build:mac / build:linux
 ```
 
-新增业务项目只需在 `projects/<name>/` 下创建包（`package.json`、`tsconfig.json`、`src/index.ts`），根目录脚本与类型检查会自动发现，无需修改根目录配置；存在多个项目时通过 `EAA_PROJECT=<name>` 或 `pnpm --filter @baa-project/<name> <script>` 选择目标项目。
+新增业务项目只需在 `projects/<name>/` 下创建包（`package.json`、`tsconfig.json`、`src/index.ts`），根目录脚本与类型检查会自动发现，无需修改根目录配置；存在多个项目时通过 `BAA_PROJECT=<name>` 或 `pnpm --filter @baa-project/<name> <script>` 选择目标项目。
 
 如果 Electron 二进制下载较慢，可在首次安装前指定镜像：
 
@@ -102,7 +102,7 @@ scripts/
 
 - `@baa/sdk`：最底层纯契约包，零 Electron 依赖，禁止引用 `core`、`desktop` 或任何业务项目。
 - `@baa/core`：纯 Node.js 引擎，仅依赖 `@baa/sdk` 与 `playwright-core`，禁止引用 `electron`、`desktop` 或任何业务项目；`workflow` 子模块禁止依赖 `BrowserController` 具体实现。
-- `@baa/desktop`：通用桌面壳，禁止直接引用 `projects/*`；通过构建期虚拟模块 `virtual:eaa-bundled-project` 与运行期 `project-loader` 接入业务项目。
+- `@baa/desktop`：通用桌面壳，禁止直接引用 `projects/*`；通过构建期虚拟模块 `virtual:baa-bundled-project` 与运行期 `project-loader` 接入业务项目。
 - `projects/*/src`：业务源码仅允许从 `@baa/sdk` 导入框架能力，禁止引用 `@baa/core`、`@baa/desktop` 或 `electron`。
 - `projects/*/tests`：业务测试仅允许使用 `@baa/sdk` 与受控测试入口 `@baa/core/testing`。
 
@@ -114,11 +114,11 @@ scripts/
    - 先编译业务插件包：`pnpm build:plugin`（输出至 `projects/<name>/dist-plugin/`，内含 `plugin.mjs`、`interface.json`、`tasks/`、`project.json`、可选的 `icon.png` 及独立 `node_modules/`）。
    - 启动通用壳时通过 CLI 参数（`--project-dir`）或环境变量指向该目录：
      ```bash
-     EAA_PROJECT_DIR=/path/to/dist-plugin pnpm dev:shell
+     BAA_PROJECT_DIR=/path/to/dist-plugin pnpm dev:shell
      ```
-   - 出于安全边界考虑，单业务独立安装包默认禁用运行期外部项目覆盖（防止通过环境变量或启动参数注入外部代码）；如需让某次打包产物同时支持 `--project-dir` / `EAA_PROJECT_DIR`，可在构建时显式开启：
+   - 出于安全边界考虑，单业务独立安装包默认禁用运行期外部项目覆盖（防止通过环境变量或启动参数注入外部代码）；如需让某次打包产物同时支持 `--project-dir` / `BAA_PROJECT_DIR`，可在构建时显式开启：
      ```bash
-     EAA_ALLOW_EXTERNAL_PROJECT=1 pnpm build:unpack
+     BAA_ALLOW_EXTERNAL_PROJECT=1 pnpm build:unpack
      ```
    - 外置项目的用户任务队列配置自动隔离存放在 `userData/projects/<id>/workflow-config.json`，不会覆盖默认应用的配置。
 

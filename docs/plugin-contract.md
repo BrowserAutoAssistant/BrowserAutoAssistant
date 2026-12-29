@@ -10,7 +10,7 @@ Run the following commands from the repository root to build, validate, and load
 pnpm install
 pnpm --filter @baa-example/minimal-plugin build:plugin
 pnpm validate:plugin examples/minimal-plugin/dist-plugin
-EAA_PROJECT_DIR=examples/minimal-plugin/dist-plugin pnpm dev:shell
+BAA_PROJECT_DIR=examples/minimal-plugin/dist-plugin pnpm dev:shell
 ```
 
 In the desktop shell, launch or connect to a browser, add the greeting task ("填写问候语") to the queue, enter any text, and start the queue. The task opens an embedded HTML page, recognizes the input field, and fills in the text. You can verify the result from both the input value and the task logs; the example runs completely offline.

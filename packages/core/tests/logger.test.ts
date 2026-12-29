@@ -36,7 +36,7 @@ describe('BackendLogger', () => {
 
 describe('createZipBufferAsync', () => {
   it('builds a valid ZIP archive with matching CRC32 and deflated payload', async () => {
-    const payload = Buffer.from('hello eaa zip compression test '.repeat(20), 'utf8')
+    const payload = Buffer.from('hello baa zip compression test '.repeat(20), 'utf8')
     const entries = [
       { name: 'meta.json', data: Buffer.from('{"ok":true}', 'utf8') },
       { name: 'backend/logs.log', data: payload }

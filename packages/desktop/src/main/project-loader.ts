@@ -142,8 +142,8 @@ function readExternalManifest(
   const pkgPath = join(projectDir, 'package.json')
   if (existsSync(pkgPath)) {
     const parsed: unknown = JSON.parse(readFileSync(pkgPath, 'utf-8'))
-    if (isPlainObject(parsed) && isPlainObject(parsed.eaa)) {
-      return parsed.eaa as ExternalProjectManifest
+    if (isPlainObject(parsed) && isPlainObject(parsed.baa)) {
+      return parsed.baa as ExternalProjectManifest
     }
   }
 
@@ -219,7 +219,7 @@ function findFirstExisting(paths: readonly (string | null | undefined)[]): strin
 
 /**
  * 解析命令行参数或环境变量指定的外部项目目录。
- * 优先级：CLI `--project-dir` > 环境变量 `EAA_PROJECT_DIR`。
+ * 优先级：CLI `--project-dir` > 环境变量 `BAA_PROJECT_DIR`。
  */
 export function resolveExternalProjectDir(
   argv: readonly string[] = process.argv.slice(1),
@@ -241,7 +241,7 @@ export function resolveExternalProjectDir(
     }
   }
 
-  const fromEnv = env.EAA_PROJECT_DIR?.trim()
+  const fromEnv = env.BAA_PROJECT_DIR?.trim()
   if (fromEnv) {
     return resolve(cwd, fromEnv)
   }
@@ -383,13 +383,13 @@ export function resolveBundledProject(
 }
 
 /**
- * 按优先级解析运行时项目：外部项目目录 (--project-dir / EAA_PROJECT_DIR) > 内嵌项目 > 纯壳模式。
+ * 按优先级解析运行时项目：外部项目目录 (--project-dir / BAA_PROJECT_DIR) > 内嵌项目 > 纯壳模式。
  * 安全边界：内嵌单业务应用默认禁用外部项目覆盖（allowExternalProject 默认仅纯壳模式为 true），
  * 防止独立打包产物被环境变量或命令行参数注入任意外部代码。
  */
 export async function resolveRuntimeProject(options: {
   bundledProject?: BundledProjectSource | null
-  /** 是否允许通过 --project-dir / EAA_PROJECT_DIR 加载外部项目；未指定时仅纯壳模式允许 */
+  /** 是否允许通过 --project-dir / BAA_PROJECT_DIR 加载外部项目；未指定时仅纯壳模式允许 */
   allowExternalProject?: boolean
   argv?: readonly string[]
   env?: NodeJS.ProcessEnv

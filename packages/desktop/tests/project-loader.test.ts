@@ -15,7 +15,7 @@ import {
 
 const tempDirs: string[] = []
 
-function makeTempDir(prefix = 'eaa-project-loader-'): string {
+function makeTempDir(prefix = 'baa-project-loader-'): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   tempDirs.push(dir)
   return dir
@@ -29,22 +29,22 @@ afterEach(() => {
 })
 
 describe('project-loader', () => {
-  it('resolves external project dir with CLI --project-dir taking precedence over EAA_PROJECT_DIR', () => {
+  it('resolves external project dir with CLI --project-dir taking precedence over BAA_PROJECT_DIR', () => {
     expect(
       resolveExternalProjectDir(['--project-dir=/tmp/cli-proj'], {
-        EAA_PROJECT_DIR: '/tmp/env-proj'
+        BAA_PROJECT_DIR: '/tmp/env-proj'
       })
     ).toBe('/tmp/cli-proj')
 
     expect(
       resolveExternalProjectDir(
         ['--foo', '--project-dir', 'rel-proj'],
-        { EAA_PROJECT_DIR: '/tmp/env' },
+        { BAA_PROJECT_DIR: '/tmp/env' },
         '/work'
       )
     ).toBe('/work/rel-proj')
 
-    expect(resolveExternalProjectDir([], { EAA_PROJECT_DIR: 'env-proj' }, '/work')).toBe(
+    expect(resolveExternalProjectDir([], { BAA_PROJECT_DIR: 'env-proj' }, '/work')).toBe(
       '/work/env-proj'
     )
 
@@ -273,7 +273,7 @@ describe('project-loader', () => {
   })
 
   it('blocks external project loading by default in bundled mode unless explicitly opted in', async () => {
-    const extDir = makeTempDir('eaa-ext-override-')
+    const extDir = makeTempDir('baa-ext-override-')
     writeFileSync(
       join(extDir, 'plugin.mjs'),
       `export const projectPlugin = {
@@ -290,11 +290,11 @@ describe('project-loader', () => {
       pipelines: [{ start: { name: 'Start' } }]
     })
 
-    // 内嵌模式下默认忽略 --project-dir 与 EAA_PROJECT_DIR，避免独立安装包执行外部代码
+    // 内嵌模式下默认忽略 --project-dir 与 BAA_PROJECT_DIR，避免独立安装包执行外部代码
     const blocked = await resolveRuntimeProject({
       bundledProject: { plugin: bundledPlugin },
       argv: [`--project-dir=${extDir}`],
-      env: { EAA_PROJECT_DIR: extDir }
+      env: { BAA_PROJECT_DIR: extDir }
     })
     expect(blocked.source).toBe('bundled')
     expect(blocked.plugin?.id).toBe('bundled-only')
@@ -315,7 +315,7 @@ describe('project-loader', () => {
     const shellLoaded = await resolveRuntimeProject({
       bundledProject: null,
       argv: [],
-      env: { EAA_PROJECT_DIR: extDir }
+      env: { BAA_PROJECT_DIR: extDir }
     })
     expect(shellLoaded.source).toBe('external')
     expect(shellLoaded.plugin?.id).toBe('ext-override')

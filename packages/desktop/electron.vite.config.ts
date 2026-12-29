@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
 
-const VIRTUAL_PROJECT_ID = 'virtual:eaa-bundled-project'
+const VIRTUAL_PROJECT_ID = 'virtual:baa-bundled-project'
 const RESOLVED_VIRTUAL_PROJECT_ID = `\0${VIRTUAL_PROJECT_ID}`
 
 const workspaceRoot = resolve(__dirname, '../..')
@@ -27,11 +27,11 @@ function readPackageJson(dir: string): {
 }
 
 function resolveBundledProjectDir(): string | null {
-  const explicitDir = process.env.EAA_BUNDLED_PROJECT_DIR?.trim()
+  const explicitDir = process.env.BAA_BUNDLED_PROJECT_DIR?.trim()
   if (explicitDir) {
     return resolve(workspaceRoot, explicitDir)
   }
-  const projectName = process.env.EAA_PROJECT?.trim()
+  const projectName = process.env.BAA_PROJECT?.trim()
   if (projectName) {
     return resolve(workspaceRoot, 'projects', projectName)
   }
@@ -75,7 +75,7 @@ function collectRuntimeDeps(projectDir: string | null): {
 function resolveAllowExternalProject(projectDir: string | null): boolean {
   // 纯通用壳构建默认允许加载外置项目；单业务内嵌构建默认禁用，需在构建期显式开启
   if (!projectDir) return true
-  const raw = process.env.EAA_ALLOW_EXTERNAL_PROJECT?.trim().toLowerCase()
+  const raw = process.env.BAA_ALLOW_EXTERNAL_PROJECT?.trim().toLowerCase()
   return raw === '1' || raw === 'true'
 }
 
@@ -85,7 +85,7 @@ function createBundledProjectPlugin(projectDir: string | null): Plugin {
   let injectProjectDir = false
   const allowExternal = resolveAllowExternalProject(projectDir)
   return {
-    name: 'eaa-bundled-project',
+    name: 'baa-bundled-project',
     config(_, env) {
       injectProjectDir = env.command === 'serve'
     },
@@ -122,8 +122,8 @@ function createBundledProjectPlugin(projectDir: string | null): Plugin {
 }
 
 const bundledProjectDir = resolveBundledProjectDir()
-const outRoot = process.env.EAA_OUT_DIR?.trim()
-  ? resolve(workspaceRoot, process.env.EAA_OUT_DIR.trim())
+const outRoot = process.env.BAA_OUT_DIR?.trim()
+  ? resolve(workspaceRoot, process.env.BAA_OUT_DIR.trim())
   : resolve(__dirname, 'out')
 
 const { workspaceExcludes, externalIncludes } = collectRuntimeDeps(bundledProjectDir)

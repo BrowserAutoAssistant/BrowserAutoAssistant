@@ -111,10 +111,10 @@ function listProjects() {
 }
 
 /**
- * 未显式指定项目时的默认项目：EAA_PROJECT 环境变量 > 唯一业务项目；存在多个项目时要求显式指定。
+ * 未显式指定项目时的默认项目：BAA_PROJECT 环境变量 > 唯一业务项目；存在多个项目时要求显式指定。
  */
 function resolveDefaultProjectName() {
-  const fromEnv = process.env.EAA_PROJECT?.trim()
+  const fromEnv = process.env.BAA_PROJECT?.trim()
   if (fromEnv) return fromEnv
 
   const projects = listProjects()
@@ -123,7 +123,7 @@ function resolveDefaultProjectName() {
   console.error(
     projects.length === 0
       ? '未在 projects/ 下找到任何业务项目'
-      : `存在多个业务项目（${projects.join(', ')}），请通过参数或 EAA_PROJECT 环境变量指定`
+      : `存在多个业务项目（${projects.join(', ')}），请通过参数或 BAA_PROJECT 环境变量指定`
   )
   process.exit(1)
 }
@@ -375,10 +375,10 @@ function runDev(args) {
   const { shellMode, projectName, rest } = parseProjectAndRest(args)
   const env = { ...process.env }
   if (shellMode) {
-    delete env.EAA_BUNDLED_PROJECT_DIR
-    delete env.EAA_PROJECT
+    delete env.BAA_BUNDLED_PROJECT_DIR
+    delete env.BAA_PROJECT
   } else {
-    env.EAA_BUNDLED_PROJECT_DIR = getProjectDir(projectName)
+    env.BAA_BUNDLED_PROJECT_DIR = getProjectDir(projectName)
   }
 
   runCommand(resolveBin('electron-vite'), ['dev', ...rest], {
@@ -392,13 +392,13 @@ function runBuild(args) {
   const env = { ...process.env }
 
   if (shellMode) {
-    delete env.EAA_BUNDLED_PROJECT_DIR
-    delete env.EAA_PROJECT
-    env.EAA_OUT_DIR = join(desktopDir, 'out')
+    delete env.BAA_BUNDLED_PROJECT_DIR
+    delete env.BAA_PROJECT
+    env.BAA_OUT_DIR = join(desktopDir, 'out')
   } else {
     const projectDir = getProjectDir(projectName)
-    env.EAA_BUNDLED_PROJECT_DIR = projectDir
-    env.EAA_OUT_DIR = join(projectDir, 'out')
+    env.BAA_BUNDLED_PROJECT_DIR = projectDir
+    env.BAA_OUT_DIR = join(projectDir, 'out')
   }
 
   runCommand(resolveBin('electron-vite'), ['build', ...rest], {

@@ -3,8 +3,8 @@
  * 外置插件会把 @baa/sdk 打包进 plugin.mjs，宿主与插件各持一份类定义，
  * 品牌标记保证跨副本的 instanceof / 类型守卫判断仍然成立。
  */
-const ABORTED_BRAND = Symbol.for('eaa.sdk.WorkflowAbortedError')
-const TERMINATE_BRAND = Symbol.for('eaa.sdk.WorkflowTaskTerminateSignal')
+const ABORTED_BRAND = Symbol.for('baa.sdk.WorkflowAbortedError')
+const TERMINATE_BRAND = Symbol.for('baa.sdk.WorkflowTaskTerminateSignal')
 
 function hasBrand(value: unknown, brand: symbol): boolean {
   return (

@@ -10,7 +10,7 @@
 pnpm install
 pnpm --filter @baa-example/minimal-plugin build:plugin
 pnpm validate:plugin examples/minimal-plugin/dist-plugin
-EAA_PROJECT_DIR=examples/minimal-plugin/dist-plugin pnpm dev:shell
+BAA_PROJECT_DIR=examples/minimal-plugin/dist-plugin pnpm dev:shell
 ```
 
 在桌面壳启动或连接浏览器，把「填写问候语」加入队列，填写任意文本并启动队列。任务会打开内嵌的 HTML，识别输入框并填入文本。输入框内容和任务日志可以用来确认结果，示例全程可离线运行。

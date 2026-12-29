@@ -23,7 +23,7 @@ export interface ProjectPlugin extends ProjectPluginMeta {
   loadPipeline?: () => Pipeline
 }
 
-/** 外置项目目录清单文件（project.json 或 package.json#eaa） */
+/** 外置项目目录清单文件（project.json 或 package.json#baa） */
 export interface ExternalProjectManifest {
   /** 插件契约版本号，宿主加载外置目录前会校验兼容性 */
   apiVersion?: number

@@ -7,7 +7,7 @@ import { loadProjectInterface } from '../src/workflow/interface-loader'
 const tempDirs: string[] = []
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'eaa-iface-test-'))
+  const dir = mkdtempSync(join(tmpdir(), 'baa-iface-test-'))
   tempDirs.push(dir)
   return dir
 }
