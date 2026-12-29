@@ -1,101 +1,133 @@
-# BAA Framework
+# BrowserAutoAssistant (BAA)
 
-基于 Electron、Vite 8、React 和 TypeScript 的浏览器自动化桌面应用框架与业务项目 Monorepo。
+English | [简体中文](./README.zh-CN.md)
 
-开发外置插件可从[插件开发指南与最小示例](docs/plugin-contract.md)开始。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Electron](https://img.shields.io/badge/Runtime-Electron-47848F.svg)](https://www.electronjs.org/)
+[![Playwright](https://img.shields.io/badge/Automation-Playwright-2EAD33.svg)](https://playwright.dev/)
+[![Inspired by MaaFramework](https://img.shields.io/badge/Inspired%20by-MaaFramework-orange.svg)](https://github.com/MaaXYZ/MaaFramework)
 
-## 开发环境
+**BrowserAutoAssistant** (**BAA**) is a browser automation desktop application framework and business projects monorepo built with TypeScript, React, and Vite 8.
 
-- Node.js 22.12 或更高版本
-- pnpm 10 或更高版本
+Its workflow and task interface design is inspired by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) (declarative Pipeline node graphs, Project Interface V2 task configuration, `focus` lifecycle notifications, DOM stability waits, and `pipeline_override`), while its runtime is powered by [Electron](https://www.electronjs.org/) and [Playwright](https://playwright.dev/) (`playwright-core` over CDP).
 
-## 常用命令
+- **Repository**: <https://github.com/Craun718/BrowserAutoAssistant>
+- **Plugin Development**: Start with the [External Plugin Guide & Minimal Example](./docs/plugin-contract.md)
+
+## Features
+
+- **MaaFramework-inspired Pipeline Engine**: Build browser workflows as declarative node graphs with `recognize`, `action`, `next` candidate polling, `onError` fallbacks, DOM freeze waiting (`preWaitFreezes` / `postWaitFreezes`), and `focus` lifecycle messages.
+- **Project Interface V2 (`interface.json`)**: Define tasks, options, cascading sub-options, presets, and `pipeline_override` rules declaratively so the generic desktop UI renders task queues and option forms automatically.
+- **Playwright + Electron Runtime**: Connects to or launches desktop browsers over CDP via `playwright-core`, wrapped in a reusable Electron desktop shell with browser detection, tab switching, manual pause/resume, and log export.
+- **Strict Layer Decoupling & Dual Delivery**: Enforced boundaries across `@baa/sdk`, `@baa/core`, `@baa/desktop`, and `projects/*`, supporting both standalone single-project installers and hot-swappable external plugin packages.
+
+## Prerequisites
+
+- Node.js 22.12 or higher
+- pnpm 10 or higher
+
+## Quick Start & Common Commands
 
 ```bash
+git clone https://github.com/Craun718/BrowserAutoAssistant.git
+cd BrowserAutoAssistant
 pnpm install
 
-# 开发调试
-pnpm dev                     # 启动默认业务项目（EAA_PROJECT 指定；projects/ 下仅有一个项目时自动选中）
-pnpm dev:shell               # 启动零业务的通用桌面壳（可叠加 EAA_PROJECT_DIR=<外置目录>）
+# Development
+pnpm dev                     # Launch the default business project (selected via EAA_PROJECT, or auto-selected if only one exists under projects/)
+pnpm dev:shell               # Launch the business-free generic desktop shell (optionally with EAA_PROJECT_DIR=<external-dir>)
 
-# 静态检查与测试
-pnpm typecheck               # 按包独立执行全部 TypeScript 类型检查（自动发现 projects/* 下的全部业务项目）
-pnpm lint                    # ESLint 校验（含跨包依赖边界守护）
-pnpm test                    # 运行全部测试
-pnpm test:framework          # 仅运行框架包（packages/*）单元测试
-pnpm test:business           # 仅运行业务项目（projects/*）测试
+# Static checks & tests
+pnpm typecheck               # Run TypeScript type checks per package (auto-discovers all business projects under projects/*)
+pnpm lint                    # Run ESLint checks (including cross-package dependency boundary enforcement)
+pnpm test                    # Run all tests
+pnpm test:framework          # Run framework package (packages/*) unit tests only
+pnpm test:business           # Run business project (projects/*) tests only
 
-# 构建与交付
-pnpm build                   # 构建默认业务项目（projects/<name>/out）
-pnpm build:shell             # 构建零业务的通用桌面壳（packages/desktop/out）
-pnpm build:plugin            # 编译外置业务插件包（projects/<name>/dist-plugin）
-pnpm validate:plugin <目录>  # 校验已构建的外置插件包
-pnpm build:unpack            # 生成未封装独立桌面应用（projects/<name>/dist/linux-unpacked）
+# Build & delivery
+pnpm build                   # Build the default business project (projects/<name>/out)
+pnpm build:shell             # Build the business-free generic desktop shell (packages/desktop/out)
+pnpm build:plugin            # Compile an external business plugin package (projects/<name>/dist-plugin)
+pnpm validate:plugin <dir>   # Validate a built external plugin package
+pnpm build:unpack            # Generate an unpacked standalone desktop app (projects/<name>/dist/linux-unpacked)
 pnpm build:win / build:mac / build:linux
 ```
 
-新增业务项目只需在 `projects/<name>/` 下创建包（`package.json`、`tsconfig.json`、`src/index.ts`），根目录脚本与类型检查会自动发现，无需修改根目录配置；存在多个项目时通过 `EAA_PROJECT=<name>` 或 `pnpm --filter @baa-project/<name> <script>` 选择目标项目。
+To add a new business project, simply create a package under `projects/<name>/` (`package.json`, `tsconfig.json`, `src/index.ts`). Root scripts and type checking automatically discover it without modifying root configuration. When multiple projects exist, select one with `EAA_PROJECT=<name>` or `pnpm --filter @baa-project/<name> <script>`.
 
-如果 Electron 二进制下载较慢，可在首次安装前指定镜像：
+If Electron binary downloads are slow, specify a mirror before the first install:
 
 ```bash
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ pnpm install
 ```
 
-## Monorepo 目录结构与解耦边界
+## Monorepo Structure & Decoupling Boundaries
 
 ```text
 packages/
-├── sdk/                @baa/sdk — 纯契约与业务开发 SDK（零 Electron 依赖、零框架内部反向依赖）
-│   ├── src/types/      PI V2 配置、Workflow 节点图、ProjectPlugin 与外置清单类型
-│   ├── src/helpers/    Actions / Recognizers / definePipeline / PauseGate / Pipeline 合并校验
-│   └── src/utils/      浏览器安全的文件后缀校验工具
-├── core/               @baa/core — 纯 Node.js 自动化引擎（零 Electron 依赖）
-│   ├── src/browser/    BrowserController（CDP 连接与标签页控制）与纯 OS 浏览器探测
-│   ├── src/workflow/   WorkflowManager 状态机、PI V2 加载器、选项解析与配置持久化
-│   └── src/            BackendLogger 与 ZIP 归档工具
-└── desktop/            @baa/desktop — 通用 Electron 桌面壳（零业务代码、零业务依赖）
-    ├── src/main/       bootstrap、运行期外置项目加载器（project-loader）、IPC 注册、文件对话框
-    ├── src/preload/    受限预加载桥接脚本
-    ├── src/renderer/   由 interface.json 与 AppMeta 驱动的通用 React 界面
-    └── src/shared/     IPC 通道与渲染进程契约
+├── sdk/                @baa/sdk — Pure contracts and business authoring SDK (zero Electron or internal framework dependencies)
+│   ├── src/types/      PI V2 config, Workflow node graph, ProjectPlugin, and external manifest types
+│   ├── src/helpers/    Actions / Recognizers / definePipeline / PauseGate / Pipeline merge & validation
+│   └── src/utils/      Browser-safe file extension validation utilities
+├── core/               @baa/core — Pure Node.js automation engine (zero Electron dependencies)
+│   ├── src/browser/    BrowserController (CDP connection & tab control) and OS browser discovery
+│   ├── src/workflow/   WorkflowManager state machine, PI V2 loader, option resolver, and config persistence
+│   └── src/            BackendLogger and ZIP archive utilities
+└── desktop/            @baa/desktop — Generic Electron desktop shell (zero business code or business dependencies)
+    ├── src/main/       bootstrap, runtime external project loader (project-loader), IPC registration, file dialogs
+    ├── src/preload/    Restricted preload bridge script
+    ├── src/renderer/   Generic React UI driven by interface.json and AppMeta
+    └── src/shared/     IPC channels and renderer contracts
+
+examples/
+└── minimal-plugin/     @baa-example/minimal-plugin — Offline minimal external plugin example
 
 projects/
-└── <name>/             自行添加的业务项目包
-    ├── package.json    仅依赖 @baa/sdk 与业务自身第三方库
-    ├── electron-builder.yml  项目级品牌与打包配置
-    ├── build/          安装器图标与平台构建资源
-    ├── assets/         应用运行期窗口图标
-    ├── interface.json  PI V2 任务接口
-    ├── tasks/          PI V2 任务配置分片
-    ├── src/            插件入口（index.ts）、pipelines/ 与 custom/ 业务实现
-    └── tests/          业务单测与集成测试
+└── <name>/             Custom business project packages added by you
+    ├── package.json    Depends only on @baa/sdk and its own third-party libraries
+    ├── electron-builder.yml  Project-level branding and packaging config
+    ├── build/          Installer icons and platform build resources
+    ├── assets/         Runtime application window icon
+    ├── interface.json  PI V2 task interface
+    ├── tasks/          PI V2 task configuration fragments
+    ├── src/            Plugin entry (index.ts), pipelines/, and custom/ business implementations
+    └── tests/          Business unit and integration tests
 
 scripts/
-├── project-cli.mjs     统一的开发 / 构建 / 外置插件编译 / 独立安装包打包编排脚本
+├── project-cli.mjs     Unified orchestration script for dev / build / external plugin build / standalone packaging
 └── run-with-electron-mirror.mjs
 ```
 
-### 强依赖边界（由 pnpm workspace + ESLint 强制守护）
+### Strict Dependency Boundaries (Enforced by pnpm workspace + ESLint)
 
-- `@baa/sdk`：最底层纯契约包，零 Electron 依赖，禁止引用 `core`、`desktop` 或任何业务项目。
-- `@baa/core`：纯 Node.js 引擎，仅依赖 `@baa/sdk` 与 `playwright-core`，禁止引用 `electron`、`desktop` 或任何业务项目；`workflow` 子模块禁止依赖 `BrowserController` 具体实现。
-- `@baa/desktop`：通用桌面壳，禁止直接引用 `projects/*`；通过构建期虚拟模块 `virtual:eaa-bundled-project` 与运行期 `project-loader` 接入业务项目。
-- `projects/*/src`：业务源码仅允许从 `@baa/sdk` 导入框架能力，禁止引用 `@baa/core`、`@baa/desktop` 或 `electron`。
-- `projects/*/tests`：业务测试仅允许使用 `@baa/sdk` 与受控测试入口 `@baa/core/testing`。
+- `@baa/sdk`: Lowest-level pure contract package with zero Electron dependencies; cannot import `core`, `desktop`, or any business project.
+- `@baa/core`: Pure Node.js engine depending only on `@baa/sdk` and `playwright-core`; cannot import `electron`, `desktop`, or any business project. The `workflow` submodule cannot depend on the concrete `BrowserController` implementation.
+- `@baa/desktop`: Generic desktop shell; cannot directly import `projects/*`. Integrates business projects via the build-time virtual module `virtual:eaa-bundled-project` and runtime `project-loader`.
+- `projects/*/src`: Business source code may only import framework capabilities from `@baa/sdk`; importing `@baa/core`, `@baa/desktop`, or `electron` is forbidden.
+- `projects/*/tests`: Business tests may only use `@baa/sdk` and the controlled testing entry `@baa/core/testing`.
 
-## 双模交付与运行
+## Dual Delivery & Runtime Modes
 
-1. **一业务一独立安装包（默认）**
-   - 执行 `pnpm build:unpack`（或 `pnpm --filter @baa-project/<name> build:unpack`），将框架壳、目标业务代码、`interface.json`、`tasks/` 与仅属于该项目的运行期依赖打包成独立桌面应用。
-2. **运行时外置项目目录（免重编框架热切换）**
-   - 先编译业务插件包：`pnpm build:plugin`（输出至 `projects/<name>/dist-plugin/`，内含 `plugin.mjs`、`interface.json`、`tasks/`、`project.json`、可选的 `icon.png` 及独立 `node_modules/`）。
-   - 启动通用壳时通过 CLI 参数或环境变量指向该目录：
+1. **Standalone Installer per Business Project (Default)**
+   - Run `pnpm build:unpack` (or `pnpm --filter @baa-project/<name> build:unpack`) to package the framework shell, target business code, `interface.json`, `tasks/`, and only that project's runtime dependencies into a standalone desktop app.
+2. **Runtime External Project Directory (Hot-swap Without Rebuilding the Framework)**
+   - Build the business plugin package first: `pnpm build:plugin` (outputs to `projects/<name>/dist-plugin/` containing `plugin.mjs`, `interface.json`, `tasks/`, `project.json`, optional `icon.png`, and isolated `node_modules/`).
+   - Point the generic shell to that directory via CLI flag (`--project-dir`) or environment variable:
      ```bash
      EAA_PROJECT_DIR=/path/to/dist-plugin pnpm dev:shell
      ```
-   - 出于安全边界考虑，单业务独立安装包默认禁用运行期外部项目覆盖（防止通过环境变量或启动参数注入外部代码）；如需让某次打包产物同时支持 `--project-dir` / `EAA_PROJECT_DIR`，可在构建时显式开启：
+   - For security, standalone single-project builds disable runtime external project overrides by default (preventing external code injection via environment variables or CLI flags). If you explicitly want a packaged build to support `--project-dir` / `EAA_PROJECT_DIR`, enable it at build time:
      ```bash
      EAA_ALLOW_EXTERNAL_PROJECT=1 pnpm build:unpack
      ```
-   - 外置项目的用户任务队列配置自动隔离存放在 `userData/projects/<id>/workflow-config.json`，不会覆盖默认应用的配置。
+   - User task queue configurations for external projects are isolated automatically under `userData/projects/<id>/workflow-config.json` without overwriting the default app's configuration.
+
+## Acknowledgements
+
+- [MaaFramework](https://github.com/MaaXYZ/MaaFramework) — Architectural inspiration for the declarative Pipeline node graph and Project Interface V2 design.
+- [Electron](https://www.electronjs.org/) — Cross-platform desktop application runtime.
+- [Playwright](https://playwright.dev/) — Reliable browser automation engine over CDP (`playwright-core`).
+
+## License
+
+This project is open-sourced under the [MIT License](./LICENSE).

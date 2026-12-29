@@ -3,7 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Pure Node.js browser automation and workflow runtime engine (zero Electron dependencies)",
+  "description": "Pure Node.js browser automation and workflow runtime engine for BrowserAutoAssistant (BAA) (zero Electron dependencies)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Craun718/BrowserAutoAssistant.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/Craun718/BrowserAutoAssistant#readme",
+  "bugs": {
+    "url": "https://github.com/Craun718/BrowserAutoAssistant/issues"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./interface": "./src/workflow/interface-loader.ts",

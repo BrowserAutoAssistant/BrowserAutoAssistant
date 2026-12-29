@@ -3,7 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Pure authoring SDK and contracts for EAA automation projects",
+  "description": "Pure authoring SDK and contracts for BrowserAutoAssistant (BAA) automation projects",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Craun718/BrowserAutoAssistant.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/Craun718/BrowserAutoAssistant#readme",
+  "bugs": {
+    "url": "https://github.com/Craun718/BrowserAutoAssistant/issues"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./interface": "./src/types/interface.ts",
