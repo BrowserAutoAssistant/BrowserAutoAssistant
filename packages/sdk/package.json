@@ -1,0 +1,15 @@
+{
+  "name": "@baa/sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure authoring SDK and contracts for EAA automation projects",
+  "exports": {
+    ".": "./src/index.ts",
+    "./interface": "./src/types/interface.ts",
+    "./file-options": "./src/utils/file-options.ts"
+  },
+  "peerDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

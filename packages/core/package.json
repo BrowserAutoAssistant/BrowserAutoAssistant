@@ -1,0 +1,16 @@
+{
+  "name": "@baa/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure Node.js browser automation and workflow runtime engine (zero Electron dependencies)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./interface": "./src/workflow/interface-loader.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@baa/sdk": "workspace:*",
+    "playwright-core": "^1.66.1"
+  }
+}

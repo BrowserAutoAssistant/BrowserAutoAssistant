@@ -1,0 +1,172 @@
+@import 'tailwindcss';
+@import './base.css';
+
+/* ==========================================================================
+   Metallic Surface Utilities
+   ========================================================================== */
+
+@utility bg-chrome {
+  background-image: var(--bg-chrome);
+}
+
+@utility bg-metal-silver {
+  background-image: var(--metal-silver-grad);
+}
+
+@utility bg-metal-silver-hover {
+  background-image: var(--metal-silver-hover);
+}
+
+@utility bg-sidebar-chassis {
+  background-image: linear-gradient(180deg, #eff2f6 0%, #e8ecf2 100%);
+}
+
+@utility bg-queue-header {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f4f6f9 100%);
+}
+
+/* ==========================================================================
+   Reusable Machined Keycap Controls & Scrollbars
+   ========================================================================== */
+
+@layer components {
+  /* Machined Keycap Buttons */
+  .btn {
+    @apply inline-flex h-[30px] cursor-pointer items-center justify-center gap-[5px] rounded-md px-[11px] text-[12.5px] font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity] duration-120 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt disabled:cursor-not-allowed disabled:opacity-[0.44];
+  }
+
+  .btn-sm {
+    @apply h-[26px] px-2 text-xs;
+  }
+
+  .btn-primary {
+    @apply border border-cobalt-border bg-cobalt text-white;
+    background-image: var(--action-bg);
+    box-shadow:
+      var(--shadow-bevel-dark),
+      0 1px 2px rgba(24, 52, 92, 0.24);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    @apply bg-cobalt-top;
+    background-image: var(--action-bg-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    @apply bg-cobalt-bot;
+    background-image: linear-gradient(180deg, #214983 0%, #1d4074 100%);
+    box-shadow: inset 0 1px 2px rgba(10, 24, 48, 0.3);
+  }
+
+  .btn-secondary {
+    @apply border border-line-strong bg-[#f3f5f8] text-ink shadow-keycap-bevel;
+    background-image: var(--metal-silver-grad);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    @apply border-[#a8b4c4] bg-[#e9edf3];
+    background-image: var(--metal-silver-hover);
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    @apply bg-subtle shadow-recess;
+    background-image: linear-gradient(180deg, #e0e5ed 0%, #e7ebf2 100%);
+  }
+
+  .btn-danger {
+    @apply border border-err-line bg-[#fdf6f6] text-err;
+    background-image: linear-gradient(180deg, #ffffff 0%, #f9eff0 100%);
+    box-shadow:
+      var(--shadow-bevel-light),
+      0 1px 1px rgba(179, 54, 59, 0.08);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    @apply border-[#dda0a5] bg-[#f9e8ea];
+    background-image: linear-gradient(180deg, #fdf5f6 0%, #f5dfe2 100%);
+  }
+
+  .btn-danger:active:not(:disabled) {
+    @apply bg-[#f3d6da] shadow-recess;
+    background-image: linear-gradient(180deg, #f3d7db 0%, #f7e2e5 100%);
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-ink-secondary hover:not-disabled:bg-hover hover:not-disabled:text-ink;
+  }
+
+  .icon-btn {
+    @apply inline-flex size-6 flex-none cursor-pointer items-center justify-center rounded-sm text-ink-secondary transition-[background-color,color] duration-120 ease-in-out hover:not-disabled:bg-hover hover:not-disabled:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt disabled:cursor-not-allowed disabled:opacity-35;
+  }
+
+  .icon-btn-danger {
+    @apply hover:not-disabled:bg-err-bg hover:not-disabled:text-err;
+  }
+
+  /* Add Task Keycap Tile */
+  .add-task-btn {
+    @apply flex cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-[#f3f5f8] px-[9px] py-1.5 text-left text-xs text-ink transition-[border-color,background-color] duration-120 ease-in-out disabled:cursor-not-allowed disabled:opacity-45;
+    background-image: var(--metal-silver-grad);
+    box-shadow:
+      var(--shadow-bevel-light),
+      0 1px 1px rgba(18, 28, 44, 0.04);
+  }
+
+  .add-task-btn:hover:not(:disabled) {
+    @apply border-cobalt-line bg-[#eef4fc];
+    background-image: linear-gradient(180deg, #ffffff 0%, #ebf2fc 100%);
+  }
+
+  .add-task-btn:active:not(:disabled) {
+    @apply bg-[#e3edf9] shadow-recess;
+    background-image: linear-gradient(180deg, #e2ebf8 0%, #eaf1fb 100%);
+  }
+
+  /* Recessed Toggle Switch */
+  .toggle-switch {
+    @apply relative inline-flex h-[17px] w-[30px] items-center rounded-full bg-line-strong shadow-recess transition-colors duration-140 ease-in-out;
+  }
+
+  .toggle-switch.is-checked {
+    @apply bg-cobalt;
+  }
+
+  .toggle-switch:has(input:disabled) {
+    @apply cursor-not-allowed opacity-45;
+  }
+
+  .toggle-thumb {
+    @apply pointer-events-none size-[13px] translate-x-[2px] rounded-full transition-transform duration-140 ease-in-out;
+    background: linear-gradient(180deg, #ffffff 0%, #eaedf2 100%);
+    box-shadow: 0 1px 2px rgba(18, 28, 44, 0.28);
+  }
+
+  .toggle-switch.is-checked .toggle-thumb {
+    @apply translate-x-[15px];
+  }
+
+  /* Machined Scrollbar for Task Queue */
+  .queue-scroll::-webkit-scrollbar {
+    width: 11px;
+  }
+
+  .queue-scroll::-webkit-scrollbar-track {
+    background: var(--color-inset);
+    border-left: 1px solid var(--color-line);
+  }
+
+  .queue-scroll::-webkit-scrollbar-thumb {
+    min-height: 36px;
+    background: rgba(45, 54, 68, 0.45);
+    border-radius: 999px;
+    border: 2px solid var(--color-inset);
+  }
+
+  .queue-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(45, 54, 68, 0.65);
+  }
+
+  .queue-scroll::-webkit-scrollbar-thumb:active {
+    background: var(--color-cobalt);
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "interface_version": 2,
+  "name": "minimal-plugin",
+  "import": ["tasks/greeting.json"]
+}

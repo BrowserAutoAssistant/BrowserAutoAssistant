@@ -1,0 +1,14 @@
+{
+  "name": "@baa-example/minimal-plugin",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@baa/sdk": "workspace:*"
+  },
+  "peerDependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "scripts": {
+    "build:plugin": "tsc --noEmit -p tsconfig.json && node ../../scripts/project-cli.mjs build-plugin ../examples/minimal-plugin"
+  }
+}

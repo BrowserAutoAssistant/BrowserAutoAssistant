@@ -1,0 +1,13 @@
+{
+  "name": "@baa/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generic Electron desktop shell for EAA automation projects",
+  "main": "./out/main/index.js",
+  "dependencies": {
+    "@baa/core": "workspace:*",
+    "@baa/sdk": "workspace:*",
+    "@electron-toolkit/utils": "^4.0.0",
+    "playwright-core": "^1.66.1"
+  }
+}

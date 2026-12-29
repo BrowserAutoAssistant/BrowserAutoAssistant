@@ -1,0 +1,10 @@
+node_modules
+**/out
+**/dist
+**/dist-plugin
+**/.dist-plugin-*
+**/dist-stage
+.DS_Store
+*.log
+.eslintcache
+**/*.tsbuildinfo

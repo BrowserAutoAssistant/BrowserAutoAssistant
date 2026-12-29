@@ -1,0 +1,30 @@
+{
+  "task": [
+    {
+      "name": "greeting",
+      "label": "填写问候语",
+      "entry": "open_demo",
+      "option": ["greeting_text"]
+    }
+  ],
+  "option": {
+    "greeting_text": {
+      "type": "input",
+      "label": "问候语",
+      "inputs": [
+        {
+          "name": "message",
+          "label": "文本",
+          "default": "你好，BAA",
+          "input_type": "text",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "fill_greeting": {
+          "params": { "message": "{message}" }
+        }
+      }
+    }
+  }
+}
