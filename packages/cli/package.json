@@ -1,0 +1,60 @@
+{
+  "name": "@browser-auto-assistant/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Official CLI for building, validating, and developing BrowserAutoAssistant (BAA) plugins",
+  "keywords": [
+    "browser-auto-assistant",
+    "baa",
+    "cli",
+    "plugin",
+    "browser-automation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant#readme",
+  "bugs": {
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "bin": {
+    "baa": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-packages.mjs cli",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@browser-auto-assistant/core": "workspace:*",
+    "@browser-auto-assistant/sdk": "workspace:*",
+    "vite": "^8.4.6"
+  }
+}

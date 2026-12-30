@@ -11,7 +11,9 @@ English | [简体中文](./README.zh-CN.md)
 
 Its workflow and task interface design is inspired by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) (declarative Pipeline node graphs, Project Interface V2 task configuration, `focus` lifecycle notifications, DOM stability waits, and `pipeline_override`), while its runtime is powered by [Electron](https://www.electronjs.org/) and [Playwright](https://playwright.dev/) (`playwright-core` over CDP).
 
-- **Repository**: <https://github.com/Craun718/BrowserAutoAssistant>
+- **Organization**: <https://github.com/BrowserAutoAssistant>
+- **Framework Repository**: <https://github.com/BrowserAutoAssistant/BrowserAutoAssistant>
+- **Plugin Template**: <https://github.com/BrowserAutoAssistant/baa-plugin-template>
 - **Plugin Development**: Start with the [External Plugin Guide & Minimal Example](./docs/plugin-contract.md)
 
 ## Features
@@ -19,7 +21,7 @@ Its workflow and task interface design is inspired by [MaaFramework](https://git
 - **MaaFramework-inspired Pipeline Engine**: Build browser workflows as declarative node graphs with `recognize`, `action`, `next` candidate polling, `onError` fallbacks, DOM freeze waiting (`preWaitFreezes` / `postWaitFreezes`), and `focus` lifecycle messages.
 - **Project Interface V2 (`interface.json`)**: Define tasks, options, cascading sub-options, presets, and `pipeline_override` rules declaratively so the generic desktop UI renders task queues and option forms automatically.
 - **Playwright + Electron Runtime**: Connects to or launches desktop browsers over CDP via `playwright-core`, wrapped in a reusable Electron desktop shell with browser detection, tab switching, manual pause/resume, and log export.
-- **Strict Layer Decoupling & Dual Delivery**: Enforced boundaries across `@baa/sdk`, `@baa/core`, `@baa/desktop`, and `projects/*`, supporting both standalone single-project installers and hot-swappable external plugin packages.
+- **Strict Layer Decoupling & Dual Delivery**: Enforced boundaries across `@browser-auto-assistant/sdk`, `@browser-auto-assistant/core`, `@browser-auto-assistant/desktop`, and `projects/*`, supporting both standalone single-project installers and hot-swappable external plugin packages.
 
 ## Prerequisites
 
@@ -29,7 +31,7 @@ Its workflow and task interface design is inspired by [MaaFramework](https://git
 ## Quick Start & Common Commands
 
 ```bash
-git clone https://github.com/Craun718/BrowserAutoAssistant.git
+git clone https://github.com/BrowserAutoAssistant/BrowserAutoAssistant.git
 cd BrowserAutoAssistant
 pnpm install
 
@@ -45,8 +47,11 @@ pnpm test:framework          # Run framework package (packages/*) unit tests onl
 pnpm test:business           # Run business project (projects/*) tests only
 
 # Build & delivery
+pnpm build:packages          # Build publishable npm packages (sdk / core / cli)
 pnpm build                   # Build the default business project (projects/<name>/out)
 pnpm build:shell             # Build the business-free generic desktop shell (packages/desktop/out)
+pnpm build:shell:unpack      # Package an unpacked generic desktop shell (packages/desktop/dist)
+pnpm build:shell:win / build:shell:mac / build:shell:linux
 pnpm build:plugin            # Compile an external business plugin package (projects/<name>/dist-plugin)
 pnpm validate:plugin <dir>   # Validate a built external plugin package
 pnpm build:unpack            # Generate an unpacked standalone desktop app (projects/<name>/dist/linux-unpacked)
@@ -65,15 +70,17 @@ ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ pnpm install
 
 ```text
 packages/
-├── sdk/                @baa/sdk — Pure contracts and business authoring SDK (zero Electron or internal framework dependencies)
+├── sdk/                @browser-auto-assistant/sdk — Pure contracts and business authoring SDK (zero Electron or internal framework dependencies)
 │   ├── src/types/      PI V2 config, Workflow node graph, ProjectPlugin, and external manifest types
 │   ├── src/helpers/    Actions / Recognizers / definePipeline / PauseGate / Pipeline merge & validation
 │   └── src/utils/      Browser-safe file extension validation utilities
-├── core/               @baa/core — Pure Node.js automation engine (zero Electron dependencies)
+├── core/               @browser-auto-assistant/core — Pure Node.js automation engine (zero Electron dependencies)
 │   ├── src/browser/    BrowserController (CDP connection & tab control) and OS browser discovery
 │   ├── src/workflow/   WorkflowManager state machine, PI V2 loader, option resolver, and config persistence
+│   ├── src/project-loader.ts  External plugin manifest & module loader/validator
 │   └── src/            BackendLogger and ZIP archive utilities
-└── desktop/            @baa/desktop — Generic Electron desktop shell (zero business code or business dependencies)
+├── cli/                @browser-auto-assistant/cli — Standalone plugin build / validate / dev CLI (`baa`)
+└── desktop/            @browser-auto-assistant/desktop — Generic Electron desktop shell (zero business code or business dependencies)
     ├── src/main/       bootstrap, runtime external project loader (project-loader), IPC registration, file dialogs
     ├── src/preload/    Restricted preload bridge script
     ├── src/renderer/   Generic React UI driven by interface.json and AppMeta
@@ -84,7 +91,7 @@ examples/
 
 projects/
 └── <name>/             Custom business project packages added by you
-    ├── package.json    Depends only on @baa/sdk and its own third-party libraries
+    ├── package.json    Depends only on @browser-auto-assistant/sdk and its own third-party libraries
     ├── electron-builder.yml  Project-level branding and packaging config
     ├── build/          Installer icons and platform build resources
     ├── assets/         Runtime application window icon
@@ -100,11 +107,11 @@ scripts/
 
 ### Strict Dependency Boundaries (Enforced by pnpm workspace + ESLint)
 
-- `@baa/sdk`: Lowest-level pure contract package with zero Electron dependencies; cannot import `core`, `desktop`, or any business project.
-- `@baa/core`: Pure Node.js engine depending only on `@baa/sdk` and `playwright-core`; cannot import `electron`, `desktop`, or any business project. The `workflow` submodule cannot depend on the concrete `BrowserController` implementation.
-- `@baa/desktop`: Generic desktop shell; cannot directly import `projects/*`. Integrates business projects via the build-time virtual module `virtual:baa-bundled-project` and runtime `project-loader`.
-- `projects/*/src`: Business source code may only import framework capabilities from `@baa/sdk`; importing `@baa/core`, `@baa/desktop`, or `electron` is forbidden.
-- `projects/*/tests`: Business tests may only use `@baa/sdk` and the controlled testing entry `@baa/core/testing`.
+- `@browser-auto-assistant/sdk`: Lowest-level pure contract package with zero Electron dependencies; cannot import `core`, `desktop`, or any business project.
+- `@browser-auto-assistant/core`: Pure Node.js engine depending only on `@browser-auto-assistant/sdk` and `playwright-core`; cannot import `electron`, `desktop`, or any business project. The `workflow` submodule cannot depend on the concrete `BrowserController` implementation.
+- `@browser-auto-assistant/desktop`: Generic desktop shell; cannot directly import `projects/*`. Integrates business projects via the build-time virtual module `virtual:baa-bundled-project` and runtime `project-loader`.
+- `projects/*/src`: Business source code may only import framework capabilities from `@browser-auto-assistant/sdk`; importing `@browser-auto-assistant/core`, `@browser-auto-assistant/desktop`, or `electron` is forbidden.
+- `projects/*/tests`: Business tests may only use `@browser-auto-assistant/sdk` and the controlled testing entry `@browser-auto-assistant/core/testing`.
 
 ## Dual Delivery & Runtime Modes
 

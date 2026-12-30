@@ -19,15 +19,20 @@ const executable = existsSync(localExecutable)
     : localExecutable
   : command
 
+const isCi = process.env.CI === 'true' || process.env.CI === '1'
+const env = { ...process.env }
+
+// CI 环境（如 GitHub Actions）默认直连官方源；本地开发若未指定镜像则自动回退到国内加速镜像
+if (!isCi) {
+  env.ELECTRON_MIRROR = env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/'
+  env.ELECTRON_BUILDER_BINARIES_MIRROR =
+    env.ELECTRON_BUILDER_BINARIES_MIRROR ||
+    'https://npmmirror.com/mirrors/electron-builder-binaries/'
+}
+
 const result = spawnSync(executable, args, {
   stdio: 'inherit',
-  env: {
-    ...process.env,
-    ELECTRON_MIRROR: process.env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/',
-    ELECTRON_BUILDER_BINARIES_MIRROR:
-      process.env.ELECTRON_BUILDER_BINARIES_MIRROR ||
-      'https://npmmirror.com/mirrors/electron-builder-binaries/'
-  },
+  env,
   shell: process.platform === 'win32'
 })
 

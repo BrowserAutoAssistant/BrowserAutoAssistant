@@ -8,7 +8,7 @@ import type {
   ProjectInterfaceFile,
   ResolvedProjectInterface,
   TaskDefinition
-} from '@baa/sdk'
+} from '@browser-auto-assistant/sdk'
 
 function readJsonFile(filePath: string): ProjectInterfaceFile {
   const raw = readFileSync(filePath, 'utf-8')

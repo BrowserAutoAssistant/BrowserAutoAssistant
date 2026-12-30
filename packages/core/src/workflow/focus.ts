@@ -5,7 +5,7 @@ import type {
   LogLevel,
   RecognitionResult,
   WorkflowDataStore
-} from '@baa/sdk'
+} from '@browser-auto-assistant/sdk'
 
 export type FocusHookName = keyof FocusHookMap
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Pipeline, ResolvedProjectInterface, WorkflowBrowserPort } from '@baa/sdk'
+import type {
+  Pipeline,
+  ResolvedProjectInterface,
+  WorkflowBrowserPort
+} from '@browser-auto-assistant/sdk'
 import { formatFocusMessage, resolveFocusEntry } from '../src/workflow/focus'
 import { WorkflowManager } from '../src/workflow/runner'
 import type { LogEntry, WorkflowEvent } from '../src/types'

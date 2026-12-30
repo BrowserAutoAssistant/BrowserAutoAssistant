@@ -27,7 +27,7 @@ export interface ProjectPlugin extends ProjectPluginMeta {
 export interface ExternalProjectManifest {
   /** 插件契约版本号，宿主加载外置目录前会校验兼容性 */
   apiVersion?: number
-  /** 编译该外置插件时所使用的 @baa/sdk 版本（用于诊断提示） */
+  /** 编译该外置插件时所使用的 @browser-auto-assistant/sdk 版本（用于诊断提示） */
   sdkVersion?: string
   /** 相对项目根目录的预编译插件入口路径（默认按 plugin.mjs / plugin.cjs / index.mjs / index.cjs 查找） */
   entry?: string

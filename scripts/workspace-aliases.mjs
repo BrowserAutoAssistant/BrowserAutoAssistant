@@ -26,7 +26,7 @@ export function createPackageExportAliases(packageDirs) {
         typeof target === 'string'
           ? target
           : target && typeof target === 'object'
-            ? (target.import ?? target.default)
+            ? (target.development ?? target.import ?? target.default)
             : null
       if (typeof relTarget !== 'string') continue
 
@@ -38,7 +38,7 @@ export function createPackageExportAliases(packageDirs) {
     }
   }
 
-  // 更具体的子路径排在前面，避免前缀（如 @baa/sdk）先于子路径（如 @baa/sdk/interface）命中
+  // 更具体的子路径排在前面，避免前缀（如 @browser-auto-assistant/sdk）先于子路径（如 @browser-auto-assistant/sdk/interface）命中
   aliases.sort((a, b) => b.find.length - a.find.length || a.find.localeCompare(b.find))
   return aliases
 }

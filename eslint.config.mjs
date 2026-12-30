@@ -13,7 +13,8 @@ export default defineConfig(
       '**/dist-plugin',
       '**/.dist-plugin-*',
       '**/dist-stage',
-      '**/out'
+      '**/out',
+      '.org-staging'
     ]
   },
   tseslint.configs.recommended,
@@ -46,20 +47,24 @@ export default defineConfig(
           patterns: [
             {
               group: [
-                '@baa/core',
-                '@baa/core/*',
-                '@baa/desktop',
-                '@baa/desktop/*',
+                '@browser-auto-assistant/core',
+                '@browser-auto-assistant/core/*',
+                '@browser-auto-assistant/cli',
+                '@browser-auto-assistant/cli/*',
+                '@browser-auto-assistant/desktop',
+                '@browser-auto-assistant/desktop/*',
                 '@baa-project/*',
                 '**/packages/core/**',
+                '**/packages/cli/**',
                 '**/packages/desktop/**',
                 '**/projects/**'
               ],
-              message: '@baa/sdk 是最底层纯契约包，禁止依赖 core、desktop 或任何业务项目。'
+              message:
+                '@browser-auto-assistant/sdk 是最底层纯契约包，禁止依赖 core、cli、desktop 或任何业务项目。'
             },
             {
               group: ['electron'],
-              message: '@baa/sdk 禁止依赖 Electron。'
+              message: '@browser-auto-assistant/sdk 禁止依赖 Electron。'
             }
           ]
         }
@@ -75,17 +80,20 @@ export default defineConfig(
           patterns: [
             {
               group: [
-                '@baa/desktop',
-                '@baa/desktop/*',
+                '@browser-auto-assistant/cli',
+                '@browser-auto-assistant/cli/*',
+                '@browser-auto-assistant/desktop',
+                '@browser-auto-assistant/desktop/*',
                 '@baa-project/*',
+                '**/packages/cli/**',
                 '**/packages/desktop/**',
                 '**/projects/**'
               ],
-              message: '@baa/core 禁止依赖桌面壳或任何业务项目。'
+              message: '@browser-auto-assistant/core 禁止依赖 cli、桌面壳或任何业务项目。'
             },
             {
               group: ['electron'],
-              message: '@baa/core 是纯 Node.js 引擎，禁止直接依赖 Electron。'
+              message: '@browser-auto-assistant/core 是纯 Node.js 引擎，禁止直接依赖 Electron。'
             }
           ]
         }
@@ -101,22 +109,51 @@ export default defineConfig(
           patterns: [
             {
               group: [
-                '@baa/desktop',
-                '@baa/desktop/*',
+                '@browser-auto-assistant/cli',
+                '@browser-auto-assistant/cli/*',
+                '@browser-auto-assistant/desktop',
+                '@browser-auto-assistant/desktop/*',
                 '@baa-project/*',
+                '**/packages/cli/**',
                 '**/packages/desktop/**',
                 '**/projects/**'
               ],
-              message: '@baa/core 禁止依赖桌面壳或任何业务项目。'
+              message: '@browser-auto-assistant/core 禁止依赖 cli、桌面壳或任何业务项目。'
             },
             {
               group: ['electron'],
-              message: '@baa/core 禁止直接依赖 Electron。'
+              message: '@browser-auto-assistant/core 禁止直接依赖 Electron。'
             },
             {
               group: ['../browser', '../browser/*'],
               message:
                 'workflow 引擎禁止依赖 BrowserController 具体实现，请依赖 BrowserSession / WorkflowBrowserPort 接口。'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ['packages/cli/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@browser-auto-assistant/desktop',
+                '@browser-auto-assistant/desktop/*',
+                '@baa-project/*',
+                '**/packages/desktop/**',
+                '**/projects/**'
+              ],
+              message: '@browser-auto-assistant/cli 禁止依赖桌面壳或任何业务项目。'
+            },
+            {
+              group: ['electron'],
+              message: '@browser-auto-assistant/cli 是纯 Node.js CLI，禁止直接依赖 Electron。'
             }
           ]
         }
@@ -133,7 +170,7 @@ export default defineConfig(
             {
               group: ['@baa-project/*', '**/projects/**'],
               message:
-                '@baa/desktop 框架代码禁止直接引用业务项目，请通过 virtual:baa-bundled-project 或 project-loader 注入。'
+                '@browser-auto-assistant/desktop 框架代码禁止直接引用业务项目，请通过 virtual:baa-bundled-project 或 project-loader 注入。'
             }
           ]
         }
@@ -149,17 +186,21 @@ export default defineConfig(
           patterns: [
             {
               group: [
-                '@baa/core',
-                '@baa/core/*',
-                '@baa/desktop',
-                '@baa/desktop/*',
+                '@browser-auto-assistant/core',
+                '@browser-auto-assistant/core/*',
+                '@browser-auto-assistant/cli',
+                '@browser-auto-assistant/cli/*',
+                '@browser-auto-assistant/desktop',
+                '@browser-auto-assistant/desktop/*',
                 '**/packages/**'
               ],
-              message: '业务源码禁止引用框架内部包或实现，请统一从 @baa/sdk 导入公共 API。'
+              message:
+                '业务源码禁止引用框架内部包或实现，请统一从 @browser-auto-assistant/sdk 导入公共 API。'
             },
             {
               group: ['electron'],
-              message: '业务源码禁止直接依赖 Electron，请使用 @baa/sdk 提供的上下文能力。'
+              message:
+                '业务源码禁止直接依赖 Electron，请使用 @browser-auto-assistant/sdk 提供的上下文能力。'
             }
           ]
         }
@@ -174,21 +215,25 @@ export default defineConfig(
         {
           paths: [
             {
-              name: '@baa/core',
+              name: '@browser-auto-assistant/core',
               message:
-                '业务测试禁止直接依赖 @baa/core 引擎根入口，请统一从 @baa/core/testing 导入测试能力。'
+                '业务测试禁止直接依赖 @browser-auto-assistant/core 引擎根入口，请统一从 @browser-auto-assistant/core/testing 导入测试能力。'
             }
           ],
           patterns: [
             {
-              group: ['@baa/core/*', '!@baa/core/testing'],
+              group: ['@browser-auto-assistant/core/*', '!@browser-auto-assistant/core/testing'],
               message:
-                '业务测试禁止引用 @baa/core 内部子路径，请统一从 @baa/core/testing 导入测试能力。'
+                '业务测试禁止引用 @browser-auto-assistant/core 内部子路径，请统一从 @browser-auto-assistant/core/testing 导入测试能力。'
             },
             {
-              group: ['@baa/desktop', '@baa/desktop/*', '**/packages/**'],
+              group: [
+                '@browser-auto-assistant/desktop',
+                '@browser-auto-assistant/desktop/*',
+                '**/packages/**'
+              ],
               message:
-                '业务测试禁止依赖框架内部源码或桌面壳，请通过公共包 @baa/sdk 与 @baa/core/testing 编写测试。'
+                '业务测试禁止依赖框架内部源码或桌面壳，请通过公共包 @browser-auto-assistant/sdk 与 @browser-auto-assistant/core/testing 编写测试。'
             },
             {
               group: ['electron'],

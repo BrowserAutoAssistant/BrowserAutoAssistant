@@ -1,22 +1,22 @@
 {
-  "name": "@baa/desktop",
+  "name": "@browser-auto-assistant/desktop",
   "version": "1.0.0",
   "private": true,
   "description": "Generic Electron desktop shell for BrowserAutoAssistant (BAA) automation projects",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Craun718/BrowserAutoAssistant.git",
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant.git",
     "directory": "packages/desktop"
   },
-  "homepage": "https://github.com/Craun718/BrowserAutoAssistant#readme",
+  "homepage": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant#readme",
   "bugs": {
-    "url": "https://github.com/Craun718/BrowserAutoAssistant/issues"
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/issues"
   },
   "main": "./out/main/index.js",
   "dependencies": {
-    "@baa/core": "workspace:*",
-    "@baa/sdk": "workspace:*",
+    "@browser-auto-assistant/core": "workspace:*",
+    "@browser-auto-assistant/sdk": "workspace:*",
     "@electron-toolkit/utils": "^4.0.0",
     "playwright-core": "^1.66.1"
   }

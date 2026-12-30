@@ -3,33 +3,18 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
-  renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { builtinModules } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createPackageExportAliases } from './workspace-aliases.mjs'
 
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const desktopDir = join(repoRoot, 'packages/desktop')
 const coreDir = join(repoRoot, 'packages/core')
-const sdkDir = join(repoRoot, 'packages/sdk')
-
-function readSdkPluginApiVersion() {
-  const pluginTypesPath = join(sdkDir, 'src/types/plugin.ts')
-  const source = readFileSync(pluginTypesPath, 'utf-8')
-  const match = source.match(/export\s+const\s+PLUGIN_API_VERSION\s*=\s*(\d+)/)
-  if (!match) {
-    throw new Error(`无法从 ${pluginTypesPath} 读取 PLUGIN_API_VERSION`)
-  }
-  return Number.parseInt(match[1], 10)
-}
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf-8'))
@@ -263,112 +248,25 @@ function copyRuntimeDependencies(sourcePackageDirs, targetNodeModulesDir) {
   }
 }
 
-async function validatePlugin(directory) {
-  const { build } = await import('vite')
-  const result = await build({
-    configFile: false,
-    root: repoRoot,
-    logLevel: 'warn',
-    build: {
-      write: false,
-      target: 'node22',
-      lib: {
-        entry: join(desktopDir, 'src/main/project-loader.ts'),
-        formats: ['es'],
-        fileName: () => 'project-loader.mjs'
-      },
-      rolldownOptions: {
-        external: (id) => id.startsWith('node:') || builtinModules.includes(id)
-      }
-    }
-  })
-  const [bundle] = Array.isArray(result) ? result : [result]
-  const entry = bundle.output.find((chunk) => chunk.type === 'chunk' && chunk.isEntry)
-  if (!entry) throw new Error('无法生成插件校验入口')
-  const validator = await import(
-    `data:text/javascript;base64,${Buffer.from(entry.code).toString('base64')}`
-  )
-  const project = await validator.loadExternalProject(directory, { release: true })
-  validator.resolveProjectDefinition(project)
+async function loadCliApi() {
+  const cliDistEntry = join(repoRoot, 'packages/cli/dist/index.js')
+  if (!existsSync(cliDistEntry)) {
+    runCommand(process.execPath, [join(repoRoot, 'scripts/build-packages.mjs')], { cwd: repoRoot })
+  }
+  const { pathToFileURL } = await import('node:url')
+  return await import(pathToFileURL(cliDistEntry).href)
 }
 
-async function buildPlugin(projectDir, outDir) {
-  const projectPkg = readJson(join(projectDir, 'package.json'))
-  const entryPath = join(projectDir, 'src/index.ts')
-  if (!existsSync(entryPath)) {
-    throw new Error(`未找到业务插件入口: ${entryPath}`)
-  }
-
-  const runtimeDeps = Object.entries(projectPkg.dependencies ?? {})
-    .filter(([, spec]) => typeof spec === 'string' && !spec.startsWith('workspace:'))
-    .map(([name]) => name)
-  const peerDeps = Object.keys(projectPkg.peerDependencies ?? {})
-  const externalDeps = [...new Set([...runtimeDeps, ...peerDeps])]
-
-  const nodeBuiltins = new Set([...builtinModules, ...builtinModules.map((mod) => `node:${mod}`)])
-
-  const { build } = await import('vite')
-  await build({
-    configFile: false,
-    root: projectDir,
-    resolve: {
-      alias: createPackageExportAliases([sdkDir])
-    },
-    build: {
-      outDir,
-      emptyOutDir: false,
-      minify: true,
-      target: 'node22',
-      lib: {
-        entry: entryPath,
-        formats: ['es'],
-        fileName: () => 'plugin.mjs'
-      },
-      rollupOptions: {
-        external: (id) => {
-          if (nodeBuiltins.has(id)) return true
-          return externalDeps.some((dep) => id === dep || id.startsWith(`${dep}/`))
-        }
-      }
-    }
-  })
-
-  copyProjectInterface(projectDir, outDir)
-
-  const iconSrc = join(projectDir, 'assets/icon.png')
-  const hasIcon = existsSync(iconSrc)
-  if (hasIcon) {
-    cpSync(iconSrc, join(outDir, 'icon.png'))
-  }
-
-  if (runtimeDeps.length > 0) {
-    copyRuntimeDependencies([projectDir], join(outDir, 'node_modules'))
-  }
-
-  const sdkPkg = readJson(join(sdkDir, 'package.json'))
-  const apiVersion = readSdkPluginApiVersion()
-  const manifest = {
-    apiVersion,
-    sdkVersion: sdkPkg.version,
-    entry: 'plugin.mjs',
-    ...(hasIcon ? { icon: 'icon.png' } : {})
-  }
-  writeFileSync(join(outDir, 'project.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf-8')
+async function validatePlugin(directory) {
+  const cli = await loadCliApi()
+  await cli.validatePlugin(directory)
 }
 
 async function runBuildPlugin(projectName) {
   const projectDir = getProjectDir(projectName)
-  const outDir = join(projectDir, 'dist-plugin')
-  const stagingDir = mkdtempSync(join(projectDir, '.dist-plugin-'))
-  try {
-    await buildPlugin(projectDir, stagingDir)
-    await validatePlugin(stagingDir)
-    rmSync(outDir, { recursive: true, force: true })
-    renameSync(stagingDir, outDir)
-    console.log(`\n已生成并校验外置业务插件包: ${outDir}`)
-  } finally {
-    rmSync(stagingDir, { recursive: true, force: true })
-  }
+  const cli = await loadCliApi()
+  const result = await cli.buildPlugin({ projectDir })
+  console.log(`\n已生成并校验外置业务插件包: ${result.outDir}`)
 }
 
 function runDev(args) {
@@ -424,37 +322,39 @@ function runTypecheck(args) {
 
 function runPackage(args) {
   const { shellMode, projectName, rest } = parseProjectAndRest(args)
-  if (shellMode) {
-    console.error('package 命令需要指定业务项目名称（例如: package <project> --dir）')
-    process.exit(1)
-  }
 
-  const projectDir = getProjectDir(projectName)
-  const projectPkg = readJson(join(projectDir, 'package.json'))
-  const builderConfig = join(projectDir, 'electron-builder.yml')
+  const targetDir = shellMode ? desktopDir : getProjectDir(projectName)
+  const targetPkg = readJson(join(targetDir, 'package.json'))
+  const builderConfig = join(targetDir, 'electron-builder.yml')
   if (!existsSync(builderConfig)) {
-    console.error(`未找到业务项目打包配置: ${builderConfig}`)
+    console.error(`未找到打包配置: ${builderConfig}`)
     process.exit(1)
   }
 
-  runBuild([projectName])
+  if (shellMode) {
+    runBuild(['--shell'])
+  } else {
+    runBuild([projectName])
+  }
 
-  const stageDir = join(projectDir, 'dist-stage')
+  const stageDir = join(targetDir, 'dist-stage')
   rmSync(stageDir, { recursive: true, force: true })
   mkdirSync(stageDir, { recursive: true })
 
-  cpSync(join(projectDir, 'out'), join(stageDir, 'out'), { recursive: true })
+  cpSync(join(targetDir, 'out'), join(stageDir, 'out'), { recursive: true })
 
-  const iconSrc = join(projectDir, 'assets/icon.png')
-  if (existsSync(iconSrc)) {
-    mkdirSync(join(stageDir, 'resources'), { recursive: true })
-    cpSync(iconSrc, join(stageDir, 'resources/icon.png'))
+  if (!shellMode) {
+    const iconSrc = join(targetDir, 'assets/icon.png')
+    if (existsSync(iconSrc)) {
+      mkdirSync(join(stageDir, 'resources'), { recursive: true })
+      cpSync(iconSrc, join(stageDir, 'resources/icon.png'))
+    }
+    copyProjectInterface(targetDir, stageDir)
   }
 
-  copyProjectInterface(projectDir, stageDir)
-
+  const depSourceDirs = shellMode ? [desktopDir, coreDir] : [desktopDir, coreDir, targetDir]
   const mergedProductionDeps = {}
-  for (const dir of [desktopDir, coreDir, projectDir]) {
+  for (const dir of depSourceDirs) {
     const pkg = readJson(join(dir, 'package.json'))
     for (const [depName, depSpec] of Object.entries(pkg.dependencies ?? {})) {
       if (typeof depSpec === 'string' && !depSpec.startsWith('workspace:')) {
@@ -463,19 +363,20 @@ function runPackage(args) {
     }
   }
 
+  const rootPkg = readJson(join(repoRoot, 'package.json'))
   const stagePkg = {
-    name: projectName,
-    version: projectPkg.version ?? '1.0.0',
-    description: projectPkg.description ?? '',
-    author: projectPkg.author ?? '',
-    license: projectPkg.license ?? 'MIT',
+    name: shellMode ? 'browser-auto-assistant-shell' : projectName,
+    version: targetPkg.version ?? rootPkg.version ?? '1.0.0',
+    description: targetPkg.description ?? '',
+    author: targetPkg.author ?? '',
+    license: targetPkg.license ?? 'MIT',
     main: './out/main/index.js',
     packageManager: 'npm@10.0.0',
     dependencies: mergedProductionDeps
   }
   writeFileSync(join(stageDir, 'package.json'), `${JSON.stringify(stagePkg, null, 2)}\n`, 'utf-8')
 
-  copyRuntimeDependencies([desktopDir, coreDir, projectDir], join(stageDir, 'node_modules'))
+  copyRuntimeDependencies(depSourceDirs, join(stageDir, 'node_modules'))
 
   const electronPkgPath = join(repoRoot, 'node_modules/electron/package.json')
   const electronVersion = existsSync(electronPkgPath) ? readJson(electronPkgPath).version : null
@@ -485,6 +386,7 @@ function runPackage(args) {
   )
   const useLocalElectronDist = !hasExplicitPlatformTarget && existsSync(electronDistDir)
 
+  const buildResourcesDir = join(targetDir, 'build')
   const mirrorRunner = join(repoRoot, 'scripts/run-with-electron-mirror.mjs')
   runCommand(
     process.execPath,
@@ -493,8 +395,10 @@ function runPackage(args) {
       'electron-builder',
       '--config',
       builderConfig,
-      `-c.directories.output=${join(projectDir, 'dist')}`,
-      `-c.directories.buildResources=${join(projectDir, 'build')}`,
+      `-c.directories.output=${join(targetDir, 'dist')}`,
+      ...(existsSync(buildResourcesDir)
+        ? [`-c.directories.buildResources=${buildResourcesDir}`]
+        : []),
       ...(electronVersion ? [`-c.electronVersion=${electronVersion}`] : []),
       ...(useLocalElectronDist ? [`-c.electronDist=${electronDistDir}`] : []),
       ...rest

@@ -80,16 +80,28 @@ importers:
 
   examples/minimal-plugin:
     dependencies:
-      '@baa/sdk':
+      '@browser-auto-assistant/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       playwright-core:
         specifier: ^1.66.1
         version: 1.66.1
 
+  packages/cli:
+    dependencies:
+      '@browser-auto-assistant/core':
+        specifier: workspace:*
+        version: link:../core
+      '@browser-auto-assistant/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      vite:
+        specifier: ^8.4.6
+        version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)
+
   packages/core:
     dependencies:
-      '@baa/sdk':
+      '@browser-auto-assistant/sdk':
         specifier: workspace:*
         version: link:../sdk
       playwright-core:
@@ -98,10 +110,10 @@ importers:
 
   packages/desktop:
     dependencies:
-      '@baa/core':
+      '@browser-auto-assistant/core':
         specifier: workspace:*
         version: link:../core
-      '@baa/sdk':
+      '@browser-auto-assistant/sdk':
         specifier: workspace:*
         version: link:../sdk
       '@electron-toolkit/utils':

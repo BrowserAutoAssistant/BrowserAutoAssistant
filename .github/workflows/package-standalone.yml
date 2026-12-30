@@ -1,0 +1,159 @@
+name: Package Standalone BAA App (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      framework_ref:
+        description: 'Pinned BrowserAutoAssistant framework git ref (tag or commit SHA, e.g. v1.0.0)'
+        required: true
+        type: string
+      project_name:
+        description: 'Business project directory name under projects/. Defaults to caller repository name.'
+        required: false
+        default: ''
+        type: string
+      allow_external_project:
+        description: 'Allow runtime --project-dir / BAA_PROJECT_DIR overrides in the packaged standalone app'
+        required: false
+        default: false
+        type: boolean
+      publish_release:
+        description: 'Upload built installers to a GitHub Release on the caller repository'
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: 'Target release tag when publish_release is true (defaults to github.ref_name)'
+        required: false
+        default: ''
+        type: string
+      node_version:
+        description: 'Node.js major version'
+        required: false
+        default: '22'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            script: build:linux
+          - os: windows-latest
+            platform: win
+            script: build:win
+          - os: macos-latest
+            platform: mac
+            script: build:mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Resolve project name
+        id: meta
+        shell: bash
+        run: |
+          NAME="${{ inputs.project_name }}"
+          if [ -z "$NAME" ]; then
+            NAME="${GITHUB_REPOSITORY#*/}"
+          fi
+          echo "project_name=${NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout BrowserAutoAssistant framework (${{ inputs.framework_ref }})
+        uses: actions/checkout@v4
+        with:
+          repository: BrowserAutoAssistant/BrowserAutoAssistant
+          ref: ${{ inputs.framework_ref }}
+          path: framework
+
+      - name: Checkout caller business project
+        uses: actions/checkout@v4
+        with:
+          path: framework/projects/${{ steps.meta.outputs.project_name }}
+
+      - name: Validate and align business project for workspace packaging
+        shell: bash
+        run: |
+          PROJ="framework/projects/${{ steps.meta.outputs.project_name }}"
+          for required in package.json src/index.ts electron-builder.yml; do
+            if [ ! -f "${PROJ}/${required}" ]; then
+              echo "Missing required file: ${required}" >&2
+              exit 1
+            fi
+          done
+          node -e '
+            const fs = require("node:fs");
+            const pkgPath = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            for (const section of ["dependencies", "devDependencies", "optionalDependencies"]) {
+              if (!pkg[section]) continue;
+              for (const name of Object.keys(pkg[section])) {
+                if (name.startsWith("@browser-auto-assistant/")) {
+                  pkg[section][name] = "workspace:*";
+                }
+              }
+            }
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${PROJ}/package.json"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: pnpm
+          cache-dependency-path: framework/pnpm-lock.yaml
+
+      - name: Install workspace dependencies
+        working-directory: framework
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Package standalone app (${{ matrix.platform }})
+        working-directory: framework
+        env:
+          BAA_PROJECT: ${{ steps.meta.outputs.project_name }}
+          BAA_ALLOW_EXTERNAL_PROJECT: ${{ inputs.allow_external_project && '1' || '0' }}
+        run: pnpm run ${{ matrix.script }}
+
+      - name: Upload standalone artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-${{ steps.meta.outputs.project_name }}-${{ matrix.platform }}
+          path: |
+            framework/projects/${{ steps.meta.outputs.project_name }}/dist/*.exe
+            framework/projects/${{ steps.meta.outputs.project_name }}/dist/*.zip
+            framework/projects/${{ steps.meta.outputs.project_name }}/dist/*.dmg
+            framework/projects/${{ steps.meta.outputs.project_name }}/dist/*.AppImage
+            framework/projects/${{ steps.meta.outputs.project_name }}/dist/*.tar.gz
+            !framework/projects/${{ steps.meta.outputs.project_name }}/dist/*.blockmap
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: ${{ inputs.publish_release }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download standalone artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Upload artifacts to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "$TAG" --generate-notes
+          fi

@@ -1,0 +1,49 @@
+appId: com.browserautoassistant.shell
+productName: BrowserAutoAssistant
+artifactName: BAA-Shell-${version}-${os}-${arch}.${ext}
+
+directories:
+  output: dist
+
+files:
+  - out/**/*
+  - package.json
+  - node_modules/**/*
+
+asar: true
+
+win:
+  target:
+    - target: zip
+      arch:
+        - x64
+    - target: nsis
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+mac:
+  category: public.app-category.utilities
+  identity: null
+  target:
+    - target: zip
+      arch:
+        - arm64
+        - x64
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+
+linux:
+  category: Utility
+  target:
+    - target: tar.gz
+      arch:
+        - x64
+    - target: AppImage
+      arch:
+        - x64

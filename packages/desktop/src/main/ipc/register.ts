@@ -26,7 +26,7 @@ import {
   loadUserWorkflowConfigAsync,
   saveUserWorkflowConfigAsync,
   type WorkflowManager
-} from '@baa/core'
+} from '@browser-auto-assistant/core'
 import { pickBrowserExecutable } from '@main/browser-dialog'
 
 const MAX_BACKEND_EVENTS = 1000

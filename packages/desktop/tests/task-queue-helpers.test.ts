@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ResolvedProjectInterface } from '@baa/sdk/interface'
+import type { ResolvedProjectInterface } from '@browser-auto-assistant/sdk/interface'
 import {
   migrateConfigToSavedTasks,
   sanitizeOptionValues

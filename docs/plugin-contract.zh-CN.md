@@ -2,7 +2,11 @@
 
 [English](./plugin-contract.md) | 简体中文 | [返回 README](../README.zh-CN.md)
 
-## 跑通最小示例
+## 独立插件仓库开发（推荐）
+
+开发独立业务插件时，推荐直接基于官方模板仓库 [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template) 创建项目，通过 npm 安装 `@browser-auto-assistant/sdk` 与 `@browser-auto-assistant/cli`，配合 [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases) 提供的预编译 `BAA-Shell` 使用 `baa build`、`baa validate` 与 `baa dev --shell <BAA-Shell路径>` 进行开发调试。
+
+## 在主仓内跑通最小示例
 
 在仓库根目录运行以下命令，构建、校验并加载[最小插件](../examples/minimal-plugin/src/index.ts)。
 
@@ -17,7 +21,7 @@ BAA_PROJECT_DIR=examples/minimal-plugin/dist-plugin pnpm dev:shell
 
 ## 插件入口
 
-业务代码从 `@baa/sdk` 导入 `defineProjectPlugin`、`definePipeline`、`Actions`、`Recognizers` 以及插件编写所需的类型。入口用命名导出 `projectPlugin`，给它一个可用作配置目录名的稳定 `id`，例如 `minimal-plugin`。项目配置按归一化后的 ID 隔离，同一宿主中的插件应使用不同的 ID。修改显示名称可用 `name`。通常用 `pipelines` 提供节点图，需要延迟组装时可用同步的 `loadPipeline`。
+业务代码从 `@browser-auto-assistant/sdk` 导入 `defineProjectPlugin`、`definePipeline`、`Actions`、`Recognizers` 以及插件编写所需的类型。入口用命名导出 `projectPlugin`，给它一个可用作配置目录名的稳定 `id`，例如 `minimal-plugin`。项目配置按归一化后的 ID 隔离，同一宿主中的插件应使用不同的 ID。修改显示名称可用 `name`。通常用 `pipelines` 提供节点图，需要延迟组装时可用同步的 `loadPipeline`。
 
 `interface.json` 定义任务、选项和预设。可以用 `import` 从 `tasks/` 加载分片。每个任务的 `entry` 必须对应合并后的 Pipeline 节点。只运行 Pipeline 的插件可以省略 `interface.json`。
 

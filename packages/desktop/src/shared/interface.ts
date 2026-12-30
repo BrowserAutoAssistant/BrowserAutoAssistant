@@ -1,1 +1,1 @@
-export * from '@baa/sdk/interface'
+export * from '@browser-auto-assistant/sdk/interface'

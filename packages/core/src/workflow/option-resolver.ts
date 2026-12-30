@@ -13,7 +13,7 @@ import {
   type ResolvedProjectInterface,
   type TaskDefinition,
   type WorkflowDataStore
-} from '@baa/sdk'
+} from '@browser-auto-assistant/sdk'
 
 export interface ResolvedTaskConfig {
   overrides: PipelineOverrideMap

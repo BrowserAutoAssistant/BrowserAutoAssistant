@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@baa/sdk": "workspace:*"
+    "@browser-auto-assistant/sdk": "workspace:*"
   },
   "peerDependencies": {
     "playwright-core": "^1.66.1"

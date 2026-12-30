@@ -1,5 +1,5 @@
 import { dialog, type BrowserWindow } from 'electron'
-import { createCustomBrowserCandidate, type BrowserCandidate } from '@baa/core'
+import { createCustomBrowserCandidate, type BrowserCandidate } from '@browser-auto-assistant/core'
 
 export async function pickBrowserExecutable(
   parentWindow?: BrowserWindow | null

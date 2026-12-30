@@ -1,23 +1,72 @@
 {
-  "name": "@baa/sdk",
+  "name": "@browser-auto-assistant/sdk",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "description": "Pure authoring SDK and contracts for BrowserAutoAssistant (BAA) automation projects",
+  "keywords": [
+    "browser-auto-assistant",
+    "baa",
+    "playwright",
+    "browser-automation",
+    "pipeline",
+    "maa"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Craun718/BrowserAutoAssistant.git",
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant.git",
     "directory": "packages/sdk"
   },
-  "homepage": "https://github.com/Craun718/BrowserAutoAssistant#readme",
+  "homepage": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant#readme",
   "bugs": {
-    "url": "https://github.com/Craun718/BrowserAutoAssistant/issues"
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/issues"
   },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "exports": {
-    ".": "./src/index.ts",
-    "./interface": "./src/types/interface.ts",
-    "./file-options": "./src/utils/file-options.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./interface": {
+      "types": "./src/types/interface.ts",
+      "development": "./src/types/interface.ts",
+      "import": "./dist/interface.js"
+    },
+    "./file-options": {
+      "types": "./src/utils/file-options.ts",
+      "development": "./src/utils/file-options.ts",
+      "import": "./dist/file-options.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./interface": {
+        "types": "./dist/types/interface.d.ts",
+        "import": "./dist/interface.js"
+      },
+      "./file-options": {
+        "types": "./dist/utils/file-options.d.ts",
+        "import": "./dist/file-options.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-packages.mjs sdk",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
     "playwright-core": "^1.66.1"

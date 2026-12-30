@@ -1,26 +1,84 @@
 {
-  "name": "@baa/core",
+  "name": "@browser-auto-assistant/core",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "description": "Pure Node.js browser automation and workflow runtime engine for BrowserAutoAssistant (BAA) (zero Electron dependencies)",
+  "keywords": [
+    "browser-auto-assistant",
+    "baa",
+    "playwright",
+    "cdp",
+    "browser-automation",
+    "workflow"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Craun718/BrowserAutoAssistant.git",
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/Craun718/BrowserAutoAssistant#readme",
+  "homepage": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant#readme",
   "bugs": {
-    "url": "https://github.com/Craun718/BrowserAutoAssistant/issues"
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/issues"
   },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "exports": {
-    ".": "./src/index.ts",
-    "./interface": "./src/workflow/interface-loader.ts",
-    "./testing": "./src/testing.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./interface": {
+      "types": "./src/workflow/interface-loader.ts",
+      "development": "./src/workflow/interface-loader.ts",
+      "import": "./dist/interface.js"
+    },
+    "./testing": {
+      "types": "./src/testing.ts",
+      "development": "./src/testing.ts",
+      "import": "./dist/testing.js"
+    },
+    "./project-loader": {
+      "types": "./src/project-loader.ts",
+      "development": "./src/project-loader.ts",
+      "import": "./dist/project-loader.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./interface": {
+        "types": "./dist/workflow/interface-loader.d.ts",
+        "import": "./dist/interface.js"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.ts",
+        "import": "./dist/testing.js"
+      },
+      "./project-loader": {
+        "types": "./dist/project-loader.d.ts",
+        "import": "./dist/project-loader.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-packages.mjs core",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@baa/sdk": "workspace:*",
+    "@browser-auto-assistant/sdk": "workspace:*",
     "playwright-core": "^1.66.1"
   }
 }

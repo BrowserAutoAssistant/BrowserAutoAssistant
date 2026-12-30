@@ -2,7 +2,11 @@
 
 English | [简体中文](./plugin-contract.zh-CN.md) | [Back to README](../README.md)
 
-## Running the Minimal Example
+## Standalone Plugin Repositories (Recommended)
+
+For independent business plugins, create a repository from the official template [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template), install `@browser-auto-assistant/sdk` and `@browser-auto-assistant/cli`, and use `baa build`, `baa validate`, and `baa dev --shell <path-to-BAA-Shell>` with prebuilt `BAA-Shell` binaries from [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases).
+
+## Running the Minimal Example (Inside This Monorepo)
 
 Run the following commands from the repository root to build, validate, and load the [minimal plugin](../examples/minimal-plugin/src/index.ts):
 
@@ -17,7 +21,7 @@ In the desktop shell, launch or connect to a browser, add the greeting task ("�
 
 ## Plugin Entry Point
 
-Business code imports `defineProjectPlugin`, `definePipeline`, `Actions`, `Recognizers`, and related authoring types from `@baa/sdk`. Export your plugin as a named export `projectPlugin` with a stable `id` suitable for a configuration directory name (for example, `minimal-plugin`). Project configurations are isolated by normalized ID, so plugins running in the same host should use distinct IDs. Use `name` to customize the display title. Provide node graphs via `pipelines`, or use a synchronous `loadPipeline` factory when deferred assembly is needed.
+Business code imports `defineProjectPlugin`, `definePipeline`, `Actions`, `Recognizers`, and related authoring types from `@browser-auto-assistant/sdk`. Export your plugin as a named export `projectPlugin` with a stable `id` suitable for a configuration directory name (for example, `minimal-plugin`). Project configurations are isolated by normalized ID, so plugins running in the same host should use distinct IDs. Use `name` to customize the display title. Provide node graphs via `pipelines`, or use a synchronous `loadPipeline` factory when deferred assembly is needed.
 
 `interface.json` defines tasks, options, and presets, and can load fragments from `tasks/` via `import`. Every task's `entry` must correspond to a node in the merged Pipeline. Pipeline-only plugins may omit `interface.json`.
 
@@ -26,7 +30,7 @@ Business code imports `defineProjectPlugin`, `definePipeline`, `Actions`, `Recog
 | Field                                   | Convention                                                                                                                                                          |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apiVersion` in `project.json`          | Generated at build time. Matches the plugin contract version supported by the host and `apiVersion` on the plugin object. Bumped only on breaking contract changes. |
-| `sdkVersion` in `project.json`          | Package version of `@baa/sdk` used at build time, recorded for diagnostics.                                                                                         |
+| `sdkVersion` in `project.json`          | Package version of `@browser-auto-assistant/sdk` used at build time, recorded for diagnostics.                                                                      |
 | `interface_version` in `interface.json` | Task configuration uses PI V2 with value `2`.                                                                                                                       |
 
 The build validates the staged artifact before replacing `dist-plugin`. You can also copy the plugin directory outside the repository and run `pnpm validate:plugin <dir>`. Both entry points require the release manifest to contain `entry` and version fields, and run the desktop shell's project validation logic. If a task references a missing entry node, the error lists the config file, task, and node ID. When a legacy plugin lacks `apiVersion`, the desktop shell logs a migration notice; rebuilding the plugin generates the version fields.

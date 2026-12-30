@@ -1,4 +1,4 @@
-import type { LogLevel, QueueTaskStatus } from '@baa/sdk'
+import type { LogLevel, QueueTaskStatus } from '@browser-auto-assistant/sdk'
 
 export type { LogLevel }
 

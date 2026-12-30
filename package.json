@@ -6,21 +6,23 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Craun718/BrowserAutoAssistant.git"
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant.git"
   },
-  "homepage": "https://github.com/Craun718/BrowserAutoAssistant#readme",
+  "homepage": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant#readme",
   "bugs": {
-    "url": "https://github.com/Craun718/BrowserAutoAssistant/issues"
+    "url": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/issues"
   },
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
     "typecheck:sdk": "tsc --noEmit -p packages/sdk/tsconfig.json",
     "typecheck:core": "tsc --noEmit -p packages/core/tsconfig.json",
+    "typecheck:cli": "tsc --noEmit -p packages/cli/tsconfig.json",
     "typecheck:desktop:node": "tsc --noEmit -p packages/desktop/tsconfig.node.json",
     "typecheck:desktop:web": "tsc --noEmit -p packages/desktop/tsconfig.web.json",
     "typecheck:business": "node scripts/project-cli.mjs typecheck",
-    "typecheck": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && pnpm run typecheck:business",
+    "typecheck": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:cli && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && pnpm run typecheck:business",
+    "build:packages": "node scripts/build-packages.mjs",
     "test": "vitest run",
     "test:framework": "vitest run packages",
     "test:business": "vitest run projects",
@@ -28,6 +30,10 @@
     "dev:shell": "node scripts/project-cli.mjs dev --shell",
     "build": "pnpm run typecheck && node scripts/project-cli.mjs build",
     "build:shell": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && node scripts/project-cli.mjs build --shell",
+    "build:shell:unpack": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && node scripts/project-cli.mjs package --shell --dir -c.compression=store",
+    "build:shell:win": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && node scripts/project-cli.mjs package --shell --win",
+    "build:shell:mac": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && node scripts/project-cli.mjs package --shell --mac",
+    "build:shell:linux": "pnpm run typecheck:sdk && pnpm run typecheck:core && pnpm run typecheck:desktop:node && pnpm run typecheck:desktop:web && node scripts/project-cli.mjs package --shell --linux",
     "build:plugin": "pnpm run typecheck:sdk && pnpm run typecheck:business && node scripts/project-cli.mjs build-plugin",
     "validate:plugin": "node scripts/project-cli.mjs validate",
     "postinstall": "node scripts/run-with-electron-mirror.mjs install-electron",

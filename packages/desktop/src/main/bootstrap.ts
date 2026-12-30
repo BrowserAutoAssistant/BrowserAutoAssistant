@@ -1,8 +1,13 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import type { ProjectPlugin } from '@baa/sdk'
-import { BrowserController, WorkflowManager, backendLogger, formatErrorMessage } from '@baa/core'
+import type { ProjectPlugin } from '@browser-auto-assistant/sdk'
+import {
+  BrowserController,
+  WorkflowManager,
+  backendLogger,
+  formatErrorMessage
+} from '@browser-auto-assistant/core'
 import { registerIpcHandlers } from './ipc/register'
 import {
   resolveAppIdentity,

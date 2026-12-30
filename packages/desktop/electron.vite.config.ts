@@ -4,6 +4,7 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
+import { createPackageExportAliases } from '../../scripts/workspace-aliases.mjs'
 
 const VIRTUAL_PROJECT_ID = 'virtual:baa-bundled-project'
 const RESOLVED_VIRTUAL_PROJECT_ID = `\0${VIRTUAL_PROJECT_ID}`
@@ -42,7 +43,10 @@ function collectRuntimeDeps(projectDir: string | null): {
   workspaceExcludes: string[]
   externalIncludes: string[]
 } {
-  const workspaceExcludes = new Set<string>(['@baa/sdk', '@baa/core'])
+  const workspaceExcludes = new Set<string>([
+    '@browser-auto-assistant/sdk',
+    '@browser-auto-assistant/core'
+  ])
   const externalIncludes = new Set<string>()
 
   const dirs = [
@@ -128,19 +132,27 @@ const outRoot = process.env.BAA_OUT_DIR?.trim()
 
 const { workspaceExcludes, externalIncludes } = collectRuntimeDeps(bundledProjectDir)
 
-const mainAlias = {
-  '@main': resolve(__dirname, 'src/main'),
-  '@shared': resolve(__dirname, 'src/shared')
-}
+const workspaceAliases = createPackageExportAliases([
+  resolve(workspaceRoot, 'packages/sdk'),
+  resolve(workspaceRoot, 'packages/core')
+])
 
-const preloadAlias = {
-  '@shared': resolve(__dirname, 'src/shared')
-}
+const mainAlias = [
+  ...workspaceAliases,
+  { find: '@main', replacement: resolve(__dirname, 'src/main') },
+  { find: '@shared', replacement: resolve(__dirname, 'src/shared') }
+]
 
-const rendererAlias = {
-  '@renderer': resolve(__dirname, 'src/renderer/src'),
-  '@shared': resolve(__dirname, 'src/shared')
-}
+const preloadAlias = [
+  ...workspaceAliases,
+  { find: '@shared', replacement: resolve(__dirname, 'src/shared') }
+]
+
+const rendererAlias = [
+  ...workspaceAliases,
+  { find: '@renderer', replacement: resolve(__dirname, 'src/renderer/src') },
+  { find: '@shared', replacement: resolve(__dirname, 'src/shared') }
+]
 
 export default defineConfig({
   main: {
@@ -164,7 +176,7 @@ export default defineConfig({
       outDir: join(outRoot, 'preload'),
       emptyOutDir: true,
       externalizeDeps: {
-        exclude: ['@baa/sdk', '@baa/core']
+        exclude: ['@browser-auto-assistant/sdk', '@browser-auto-assistant/core']
       }
     },
     resolve: {

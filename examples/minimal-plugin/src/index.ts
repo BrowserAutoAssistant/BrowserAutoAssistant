@@ -1,4 +1,9 @@
-import { Actions, Recognizers, definePipeline, defineProjectPlugin } from '@baa/sdk'
+import {
+  Actions,
+  Recognizers,
+  definePipeline,
+  defineProjectPlugin
+} from '@browser-auto-assistant/sdk'
 
 const pageUrl =
   'data:text/html;charset=utf-8,' +

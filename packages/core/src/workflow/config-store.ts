@@ -1,7 +1,11 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { mkdir, readFile, rename, writeFile } from 'fs/promises'
 import { dirname } from 'path'
-import type { OptionValueMap, ResolvedProjectInterface, UserWorkflowConfig } from '@baa/sdk'
+import type {
+  OptionValueMap,
+  ResolvedProjectInterface,
+  UserWorkflowConfig
+} from '@browser-auto-assistant/sdk'
 import { stripSensitiveOptions } from './option-resolver'
 
 const pendingWriteChains = new Map<string, Promise<void>>()

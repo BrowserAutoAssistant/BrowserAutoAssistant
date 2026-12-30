@@ -4,7 +4,7 @@ import {
   WorkflowTaskTerminateSignal,
   isWorkflowAbortedError,
   isWorkflowTaskTerminateSignal
-} from '@baa/sdk'
+} from '@browser-auto-assistant/sdk'
 
 /** 模拟外置插件打包进 plugin.mjs 的另一份 SDK 副本（独立的模块实例与类身份） */
 async function importForeignSdkCopy(): Promise<typeof import('../src/helpers/pause-gate')> {

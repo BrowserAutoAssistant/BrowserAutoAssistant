@@ -22,7 +22,7 @@ import {
   type WaitFreezesOptions,
   type WorkflowBrowserPort,
   type WorkflowDataStore
-} from '@baa/sdk'
+} from '@browser-auto-assistant/sdk'
 import type { LogEntry, PipelineSummary, WorkflowEvent, WorkflowSnapshot } from '../types'
 import { formatFocusMessage, resolveFocusEntry, type FocusHookName } from './focus'
 import {

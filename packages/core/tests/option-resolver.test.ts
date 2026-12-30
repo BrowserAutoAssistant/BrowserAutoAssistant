@@ -2,7 +2,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import type { Pipeline, ResolvedProjectInterface, TaskDefinition } from '@baa/sdk'
+import type {
+  Pipeline,
+  ResolvedProjectInterface,
+  TaskDefinition
+} from '@browser-auto-assistant/sdk'
 import {
   loadUserWorkflowConfig,
   loadUserWorkflowConfigAsync,

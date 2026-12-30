@@ -3,7 +3,7 @@ import type {
   ResolvedProjectInterface,
   StartQueueRequest,
   UserWorkflowConfig
-} from '@baa/sdk/interface'
+} from '@browser-auto-assistant/sdk/interface'
 import type {
   AttachBrowserOptions,
   BrowserCandidate,
@@ -21,7 +21,7 @@ import type {
   WorkflowEventType,
   WorkflowRunState,
   WorkflowSnapshot
-} from '@baa/core'
+} from '@browser-auto-assistant/core'
 
 export type {
   AttachBrowserOptions,
