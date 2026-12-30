@@ -1,4 +1,4 @@
-name: Release BAA-Shell
+name: Release BrowserAutoAssistant
 
 on:
   push:
@@ -10,6 +10,11 @@ on:
         description: 'Release tag (e.g. v1.0.0). Defaults to current ref name.'
         required: false
         type: string
+      packages_only:
+        description: 'Publish package tarballs without building desktop installers'
+        required: false
+        default: false
+        type: boolean
       draft:
         description: 'Create GitHub Release as draft'
         required: false
@@ -21,6 +26,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ !inputs.packages_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -66,17 +72,59 @@ jobs:
             !packages/desktop/dist/*.blockmap
           if-no-files-found: error
 
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install build dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build and pack BAA packages
+        run: |
+          pnpm build:packages
+          package_dir="$RUNNER_TEMP/baa-packages"
+          mkdir -p "$package_dir"
+          for package in sdk core cli desktop; do
+            pnpm --filter "@browser-auto-assistant/$package" pack --pack-destination "$package_dir"
+          done
+
+      - name: Upload package tarballs
+        uses: actions/upload-artifact@v7
+        with:
+          name: baa-packages
+          path: ${{ runner.temp }}/baa-packages/*.tgz
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, packages]
+    if: ${{ always() && needs.packages.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Download all platform artifacts
+        if: ${{ needs.build.result == 'success' }}
         uses: actions/download-artifact@v8
         with:
-          path: release-assets
+          pattern: baa-shell-*
+          path: release-assets/installers
           merge-multiple: true
+
+      - name: Download package tarballs
+        uses: actions/download-artifact@v8
+        with:
+          name: baa-packages
+          path: release-assets/packages
 
       - name: Publish GitHub Release
         env:
@@ -84,12 +132,22 @@ jobs:
           TAG: ${{ inputs.release_tag || github.ref_name }}
           IS_DRAFT: ${{ inputs.draft && 'true' || 'false' }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/* --clobber
+          shopt -s nullglob
+          packages=(release-assets/packages/*.tgz)
+          installers=(release-assets/installers/*)
+          if gh release view "$TAG" --json assets --jq '.assets[].name' > existing-assets.txt; then
+            if (( ${#installers[@]} )); then
+              gh release upload "$TAG" "${installers[@]}" --clobber
+            fi
+            for package in "${packages[@]}"; do
+              if ! grep -Fxq "${package##*/}" existing-assets.txt; then
+                gh release upload "$TAG" "$package"
+              fi
+            done
           else
-            ARGS=(--title "BrowserAutoAssistant $TAG" --generate-notes)
+            ARGS=(--title "BrowserAutoAssistant $TAG" --generate-notes --target "$GITHUB_SHA")
             if [ "$IS_DRAFT" = "true" ]; then
               ARGS+=(--draft)
             fi
-            gh release create "$TAG" release-assets/* "${ARGS[@]}"
+            gh release create "$TAG" "${packages[@]}" "${installers[@]}" "${ARGS[@]}"
           fi
