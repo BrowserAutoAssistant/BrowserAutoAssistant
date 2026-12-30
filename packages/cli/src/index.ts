@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import {
   cpSync,
   existsSync,
@@ -16,6 +16,8 @@ import { builtinModules } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  BUNDLED_PLUGIN_DIR_NAME,
+  BUNDLED_POLICY_FILENAME,
   loadExternalProject,
   resolveProjectDefinition,
   type LoadedProjectRuntime
@@ -29,10 +31,15 @@ import {
 import { build as viteBuild } from 'vite'
 
 export const SDK_PACKAGE_NAME = '@browser-auto-assistant/sdk'
+export const CORE_PACKAGE_NAME = '@browser-auto-assistant/core'
+export const DESKTOP_PACKAGE_NAME = '@browser-auto-assistant/desktop'
 
 interface PackageJsonShape {
   name?: string
   version?: string
+  description?: string
+  author?: string | { name?: string; email?: string; url?: string }
+  license?: string
   dependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
@@ -64,10 +71,19 @@ export interface ValidatePluginResult {
 export interface RunPluginDevOptions {
   projectDir?: string
   outDir?: string
-  /** 预编译 BAA-Shell 可执行文件路径（也可通过 BAA_SHELL_PATH 环境变量指定） */
+  /** 可选：指定外部预编译 BAA-Shell 可执行文件路径；省略时自动使用本地安装的 electron + @browser-auto-assistant/desktop */
   shellPath?: string
   /** 是否监听源码与配置变更自动重建 */
   watch?: boolean
+}
+
+export interface PackageAppOptions {
+  /** 业务插件项目根目录，默认为当前工作目录 */
+  projectDir?: string
+  /** 是否允许打包后的独立应用在运行期通过 --project-dir / BAA_PROJECT_DIR 覆盖外部插件（默认 false） */
+  allowExternalProject?: boolean
+  /** 透传给 electron-builder 的参数（例如 ['--dir']、['--win']、['--mac']、['--linux']） */
+  builderArgs?: readonly string[]
 }
 
 function readJson<T>(filePath: string): T {
@@ -92,6 +108,25 @@ export function findDependencyPackageDir(fromDir: string, depName: string): stri
   }
 }
 
+/**
+ * 向上查找本地 node_modules/.bin 中的可执行文件。
+ */
+export function findLocalBin(fromDir: string, binName: string): string | null {
+  const executableName = process.platform === 'win32' ? `${binName}.cmd` : binName
+  let current = resolve(fromDir)
+  while (true) {
+    const candidate = join(current, 'node_modules', '.bin', executableName)
+    if (existsSync(candidate)) {
+      return candidate
+    }
+    const parent = dirname(current)
+    if (parent === current) {
+      return null
+    }
+    current = parent
+  }
+}
+
 function copyProjectInterface(projectDir: string, outputDir: string): void {
   if (!existsSync(join(projectDir, 'interface.json'))) {
     return
@@ -103,11 +138,11 @@ function copyProjectInterface(projectDir: string, outputDir: string): void {
 }
 
 /**
- * 递归将指定项目的非 SDK 第三方生产依赖离线复制到目标 node_modules 目录，
+ * 递归将指定项目的第三方生产依赖离线复制到目标 node_modules 目录，
  * 解引用所有 pnpm 软链并正确处理传递依赖与版本冲突。
  */
 function copyRuntimeDependencies(
-  projectDir: string,
+  sourceDir: string,
   depNames: readonly string[],
   targetNodeModulesDir: string
 ): void {
@@ -190,9 +225,9 @@ function copyRuntimeDependencies(
   }
 
   for (const depName of depNames) {
-    const realPkgDir = findDependencyPackageDir(projectDir, depName)
+    const realPkgDir = findDependencyPackageDir(sourceDir, depName)
     if (!realPkgDir) {
-      throw new Error(`无法解析生产依赖 "${depName}"（来源: ${projectDir}），请先执行依赖安装`)
+      throw new Error(`无法解析生产依赖 "${depName}"（来源: ${sourceDir}），请先执行依赖安装`)
     }
     copyPackageTree(realPkgDir, depName, targetNodeModulesDir, new Set())
   }
@@ -245,6 +280,59 @@ function resolveSdkInfo(projectDir: string): {
     sdkVersion: sdkPkg.version ?? '0.0.0',
     apiVersion: PLUGIN_API_VERSION
   }
+}
+
+function resolvePrebuiltDesktopDir(projectDir: string): string {
+  const explicitDir = process.env.BAA_DESKTOP_PACKAGE_DIR?.trim()
+  const cliDir = dirname(fileURLToPath(import.meta.url))
+  const desktopDir =
+    (explicitDir ? resolve(explicitDir) : null) ??
+    findDependencyPackageDir(projectDir, DESKTOP_PACKAGE_NAME) ??
+    findDependencyPackageDir(cliDir, DESKTOP_PACKAGE_NAME)
+
+  if (!desktopDir) {
+    throw new Error(
+      `未找到 ${DESKTOP_PACKAGE_NAME}，请先安装：\n  pnpm add -D ${DESKTOP_PACKAGE_NAME} electron`
+    )
+  }
+
+  const mainEntry = join(desktopDir, 'out/main/index.js')
+  if (!existsSync(mainEntry)) {
+    throw new Error(
+      `${DESKTOP_PACKAGE_NAME} 缺少预构建桌面壳产物 (${mainEntry})，请先构建或升级该包`
+    )
+  }
+
+  return desktopDir
+}
+
+function prepareEffectiveBuilderConfig(sourceConfigPath: string, stageDir: string): string {
+  const raw = readFileSync(sourceConfigPath, 'utf-8')
+  if (raw.includes(BUNDLED_PLUGIN_DIR_NAME)) {
+    return sourceConfigPath
+  }
+
+  const snippet = `  - from: ${BUNDLED_PLUGIN_DIR_NAME}\n    to: ${BUNDLED_PLUGIN_DIR_NAME}\n`
+  const next = /^extraResources:\s*$/m.test(raw)
+    ? raw.replace(/^extraResources:\s*$/m, `extraResources:\n${snippet.trimEnd()}`)
+    : `${raw.trimEnd()}\n\nextraResources:\n${snippet}`
+
+  const effectivePath = join(stageDir, 'electron-builder.effective.yml')
+  writeFileSync(effectivePath, next, 'utf-8')
+  return effectivePath
+}
+
+function createElectronEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env }
+  delete env.ELECTRON_RUN_AS_NODE
+  const isCi = env.CI === 'true' || env.CI === '1'
+  if (!isCi) {
+    env.ELECTRON_MIRROR = env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/'
+    env.ELECTRON_BUILDER_BINARIES_MIRROR =
+      env.ELECTRON_BUILDER_BINARIES_MIRROR ||
+      'https://npmmirror.com/mirrors/electron-builder-binaries/'
+  }
+  return env
 }
 
 export async function validatePlugin(pluginDir: string): Promise<ValidatePluginResult> {
@@ -362,41 +450,56 @@ export async function buildPlugin(options: BuildPluginOptions = {}): Promise<Bui
 export async function runPluginDev(options: RunPluginDevOptions = {}): Promise<void> {
   const projectDir = resolve(options.projectDir ?? process.cwd())
   const outDir = resolve(options.outDir ?? join(projectDir, 'dist-plugin'))
-  const shellPath = options.shellPath?.trim() || process.env.BAA_SHELL_PATH?.trim() || ''
+  const explicitShellPath = options.shellPath?.trim() || process.env.BAA_SHELL_PATH?.trim() || ''
 
   const initial = await buildPlugin({ projectDir, outDir, validate: true })
   console.log(`插件构建并校验通过: ${initial.outDir}`)
 
+  const env = createElectronEnv()
   let shellProc: ChildProcess | null = null
-  const launchShell = (): void => {
-    if (!shellPath) return
-    if (!existsSync(shellPath)) {
-      throw new Error(`指定的 BAA-Shell 可执行文件不存在: ${shellPath}`)
+
+  if (explicitShellPath) {
+    if (!existsSync(explicitShellPath)) {
+      throw new Error(`指定的桌面壳可执行文件不存在: ${explicitShellPath}`)
     }
-    shellProc = spawn(shellPath, [`--project-dir=${outDir}`], {
-      stdio: 'inherit'
+    console.log(`正在启动桌面壳: ${explicitShellPath} --project-dir=${outDir}`)
+    shellProc = spawn(explicitShellPath, [`--project-dir=${outDir}`], {
+      stdio: 'inherit',
+      env
     })
+  } else {
+    const desktopDir = resolvePrebuiltDesktopDir(projectDir)
+    const electronBin =
+      findLocalBin(projectDir, 'electron') ??
+      findLocalBin(dirname(fileURLToPath(import.meta.url)), 'electron')
+    if (!electronBin) {
+      throw new Error('未找到本地 electron 可执行文件，请先安装：\n  pnpm add -D electron')
+    }
+    console.log(`正在启动本地 Electron 桌面壳（加载插件: ${outDir}）`)
+    const command = process.platform === 'win32' ? `"${electronBin}"` : electronBin
+    shellProc = spawn(command, [desktopDir, `--project-dir=${outDir}`], {
+      stdio: 'inherit',
+      env,
+      shell: process.platform === 'win32'
+    })
+  }
+
+  const exitPromise = new Promise<void>((resolveExit) => {
+    if (!shellProc) {
+      resolveExit()
+      return
+    }
     shellProc.on('exit', (code) => {
       shellProc = null
       if (!options.watch && code !== null && code !== 0) {
         process.exitCode = code
       }
+      resolveExit()
     })
-  }
-
-  if (shellPath) {
-    console.log(`正在启动 BAA-Shell: ${shellPath} --project-dir=${outDir}`)
-    launchShell()
-  } else {
-    console.log(
-      [
-        '未指定 BAA-Shell 路径。可通过 --shell <可执行文件路径> 或环境变量 BAA_SHELL_PATH 自动启动。',
-        '预编译通用桌面壳可从 https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases 下载。'
-      ].join('\n')
-    )
-  }
+  })
 
   if (!options.watch) {
+    await exitPromise
     return
   }
 
@@ -418,7 +521,7 @@ export async function runPluginDev(options: RunPluginDevOptions = {}): Promise<v
     building = true
     try {
       const result = await buildPlugin({ projectDir, outDir, validate: true })
-      console.log(`[watch] 重建并校验通过: ${result.outDir}`)
+      console.log(`[watch] 重建并校验通过: ${result.outDir}（重启窗口即可生效）`)
     } catch (error) {
       console.error(`[watch] 构建失败: ${error instanceof Error ? error.message : String(error)}`)
     } finally {
@@ -449,4 +552,135 @@ export async function runPluginDev(options: RunPluginDevOptions = {}): Promise<v
     process.once('SIGINT', cleanup)
     process.once('SIGTERM', cleanup)
   })
+}
+
+export async function packageStandaloneApp(options: PackageAppOptions = {}): Promise<string> {
+  const projectDir = resolve(options.projectDir ?? process.cwd())
+  const pkgPath = join(projectDir, 'package.json')
+  if (!existsSync(pkgPath)) {
+    throw new Error(`未找到项目 package.json: ${pkgPath}`)
+  }
+
+  const builderConfigPath = join(projectDir, 'electron-builder.yml')
+  if (!existsSync(builderConfigPath)) {
+    throw new Error(`未找到打包配置: ${builderConfigPath}`)
+  }
+
+  const desktopDir = resolvePrebuiltDesktopDir(projectDir)
+  const cliDir = dirname(fileURLToPath(import.meta.url))
+  const electronBuilderBin =
+    findLocalBin(projectDir, 'electron-builder') ?? findLocalBin(cliDir, 'electron-builder')
+  if (!electronBuilderBin) {
+    throw new Error('未找到本地 electron-builder，请先安装：\n  pnpm add -D electron-builder')
+  }
+
+  const projectPkg = readJson<PackageJsonShape>(pkgPath)
+  const desktopPkg = readJson<PackageJsonShape>(join(desktopDir, 'package.json'))
+
+  const stageDir = join(projectDir, 'dist-stage')
+  rmSync(stageDir, { recursive: true, force: true })
+  mkdirSync(stageDir, { recursive: true })
+
+  // 1. 复制预构建的通用桌面壳产物
+  cpSync(join(desktopDir, 'out'), join(stageDir, 'out'), { recursive: true })
+
+  // 2. 编译并校验业务插件至 stageDir/bundled-plugin（将作为 extraResources 打包进应用）
+  const bundledPluginOutDir = join(stageDir, BUNDLED_PLUGIN_DIR_NAME)
+  await buildPlugin({ projectDir, outDir: bundledPluginOutDir, validate: true })
+
+  const envAllowExternal = process.env.BAA_ALLOW_EXTERNAL_PROJECT?.trim().toLowerCase()
+  const allowExternal =
+    options.allowExternalProject ?? (envAllowExternal === '1' || envAllowExternal === 'true')
+  if (allowExternal) {
+    writeFileSync(
+      join(bundledPluginOutDir, BUNDLED_POLICY_FILENAME),
+      `${JSON.stringify({ allowExternalProject: true }, null, 2)}\n`,
+      'utf-8'
+    )
+  }
+
+  const iconSrc = join(projectDir, 'assets/icon.png')
+  if (existsSync(iconSrc)) {
+    mkdirSync(join(stageDir, 'resources'), { recursive: true })
+    cpSync(iconSrc, join(stageDir, 'resources/icon.png'))
+  }
+
+  // 3. 收集并离线复制桌面壳所需的非内联生产依赖（@electron-toolkit/utils、playwright-core 等）
+  const internalWorkspacePackages = new Set([SDK_PACKAGE_NAME, CORE_PACKAGE_NAME])
+  const desktopRuntimeDeps = Object.entries(desktopPkg.dependencies ?? {})
+    .filter(([name]) => !internalWorkspacePackages.has(name))
+    .map(([name]) => name)
+
+  const stageDeps: Record<string, string> = {}
+  for (const depName of desktopRuntimeDeps) {
+    stageDeps[depName] = desktopPkg.dependencies?.[depName] ?? '*'
+  }
+
+  const stagePkg = {
+    name: projectPkg.name?.replace(/^@[^/]+\//, '') || 'baa-app',
+    version: projectPkg.version ?? '1.0.0',
+    description: projectPkg.description ?? '',
+    author: projectPkg.author ?? '',
+    license: projectPkg.license ?? 'MIT',
+    main: './out/main/index.js',
+    packageManager: 'npm@10.0.0',
+    dependencies: stageDeps
+  }
+  writeFileSync(join(stageDir, 'package.json'), `${JSON.stringify(stagePkg, null, 2)}\n`, 'utf-8')
+
+  if (desktopRuntimeDeps.length > 0) {
+    copyRuntimeDependencies(desktopDir, desktopRuntimeDeps, join(stageDir, 'node_modules'))
+  }
+
+  // 4. 准备最终 electron-builder 配置并执行打包
+  const effectiveConfig = prepareEffectiveBuilderConfig(builderConfigPath, stageDir)
+  const outputDir = join(projectDir, 'dist')
+  const buildResourcesDir = join(projectDir, 'build')
+  const builderArgs = [...(options.builderArgs ?? [])]
+
+  const electronPkgDir =
+    findDependencyPackageDir(projectDir, 'electron') ?? findDependencyPackageDir(cliDir, 'electron')
+  const electronVersion = electronPkgDir
+    ? (readJson<PackageJsonShape>(join(electronPkgDir, 'package.json')).version ?? null)
+    : null
+  const electronDistDir = electronPkgDir ? join(electronPkgDir, 'dist') : null
+  const hasExplicitPlatformTarget = builderArgs.some((arg) =>
+    /^--(win|windows|mac|macos|linux|ia32|arm64|armv7l|universal)(=|$)/.test(arg)
+  )
+  const useLocalElectronDist =
+    !hasExplicitPlatformTarget && Boolean(electronDistDir && existsSync(electronDistDir))
+
+  const command = process.platform === 'win32' ? `"${electronBuilderBin}"` : electronBuilderBin
+  const result = spawnSync(
+    command,
+    [
+      '--config',
+      effectiveConfig,
+      `-c.directories.output=${outputDir}`,
+      ...(existsSync(buildResourcesDir)
+        ? [`-c.directories.buildResources=${buildResourcesDir}`]
+        : []),
+      ...(electronVersion ? [`-c.electronVersion=${electronVersion}`] : []),
+      ...(useLocalElectronDist && electronDistDir ? [`-c.electronDist=${electronDistDir}`] : []),
+      ...builderArgs
+    ],
+    {
+      cwd: stageDir,
+      env: createElectronEnv(),
+      stdio: 'inherit',
+      shell: process.platform === 'win32'
+    }
+  )
+
+  if (result.error) {
+    throw result.error
+  }
+  if (result.signal) {
+    process.kill(process.pid, result.signal)
+  }
+  if ((result.status ?? 1) !== 0) {
+    throw new Error(`electron-builder 退出码异常: ${result.status ?? 1}`)
+  }
+
+  return outputDir
 }

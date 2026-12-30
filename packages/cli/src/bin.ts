@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildPlugin, runPluginDev, validatePlugin } from './index'
+import { buildPlugin, packageStandaloneApp, runPluginDev, validatePlugin } from './index'
 
 function readCliVersion(): string {
   try {
@@ -17,9 +17,10 @@ function printHelp(): void {
   console.log(`baa v${readCliVersion()} — BrowserAutoAssistant Plugin CLI
 
 Usage:
+  baa dev [projectDir] [--out <dir>] [--watch] [--shell <path>]
   baa build [projectDir] [--out <dir>] [--no-validate]
   baa validate [pluginDir]
-  baa dev [projectDir] [--shell <path>] [--out <dir>] [--watch]
+  baa package [projectDir] [--allow-external-project] [...electron-builder args]
   baa --version
   baa --help
 `)
@@ -31,12 +32,16 @@ function parseFlags(args: readonly string[]): {
   shellPath?: string
   validate: boolean
   watch: boolean
+  allowExternalProject?: boolean
+  passthrough: string[]
 } {
   const positional: string[] = []
+  const passthrough: string[] = []
   let outDir: string | undefined
   let shellPath: string | undefined
   let validate = true
   let watch = false
+  let allowExternalProject: boolean | undefined
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]
@@ -66,12 +71,18 @@ function parseFlags(args: readonly string[]): {
       watch = true
       continue
     }
-    if (!arg.startsWith('-')) {
+    if (arg === '--allow-external-project') {
+      allowExternalProject = true
+      continue
+    }
+    if (!arg.startsWith('-') && positional.length === 0 && passthrough.length === 0) {
       positional.push(arg)
+    } else {
+      passthrough.push(arg)
     }
   }
 
-  return { positional, outDir, shellPath, validate, watch }
+  return { positional, outDir, shellPath, validate, watch, allowExternalProject, passthrough }
 }
 
 async function main(): Promise<void> {
@@ -112,6 +123,15 @@ async function main(): Promise<void> {
         shellPath: parsed.shellPath,
         watch: parsed.watch
       })
+      break
+    }
+    case 'package': {
+      const outputDir = await packageStandaloneApp({
+        projectDir: parsed.positional[0],
+        allowExternalProject: parsed.allowExternalProject,
+        builderArgs: parsed.passthrough
+      })
+      console.log(`独立桌面应用打包完成: ${outputDir}`)
       break
     }
     default: {

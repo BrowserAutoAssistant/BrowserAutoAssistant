@@ -55,4 +55,5 @@ jobs:
           pnpm --filter @browser-auto-assistant/sdk pack --pack-destination /tmp/baa-pack-verify
           pnpm --filter @browser-auto-assistant/core pack --pack-destination /tmp/baa-pack-verify
           pnpm --filter @browser-auto-assistant/cli pack --pack-destination /tmp/baa-pack-verify
+          pnpm --filter @browser-auto-assistant/desktop pack --pack-destination /tmp/baa-pack-verify
           ls -lh /tmp/baa-pack-verify

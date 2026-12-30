@@ -65,10 +65,42 @@ function runTsc(tsconfigPath) {
   }
 }
 
+async function buildDesktopShell() {
+  const desktopDir = join(repoRoot, 'packages/desktop')
+  const outDir = join(desktopDir, 'out')
+  rmSync(outDir, { recursive: true, force: true })
+
+  const env = { ...process.env }
+  delete env.BAA_BUNDLED_PROJECT_DIR
+  delete env.BAA_PROJECT
+  env.BAA_OUT_DIR = outDir
+
+  const result = spawnSync(resolveBin('electron-vite'), ['build'], {
+    cwd: desktopDir,
+    env,
+    stdio: 'inherit',
+    shell: process.platform === 'win32'
+  })
+  if (result.error) {
+    throw result.error
+  }
+  if ((result.status ?? 1) !== 0) {
+    process.exit(result.status ?? 1)
+  }
+  console.log(`Built package "desktop" -> ${outDir}`)
+}
+
 async function buildOne(key) {
+  if (key === 'desktop') {
+    await buildDesktopShell()
+    return
+  }
+
   const config = PACKAGE_CONFIGS[key]
   if (!config) {
-    throw new Error(`未知的包名 "${key}"，可选值: ${Object.keys(PACKAGE_CONFIGS).join(', ')}`)
+    throw new Error(
+      `未知的包名 "${key}"，可选值: ${[...Object.keys(PACKAGE_CONFIGS), 'desktop'].join(', ')}`
+    )
   }
 
   const outDir = join(config.dir, 'dist')
@@ -116,7 +148,7 @@ async function buildOne(key) {
 }
 
 const requested = process.argv.slice(2)
-const targets = requested.length > 0 ? requested : ['sdk', 'core', 'cli']
+const targets = requested.length > 0 ? requested : ['sdk', 'core', 'cli', 'desktop']
 
 for (const target of targets) {
   await buildOne(target)

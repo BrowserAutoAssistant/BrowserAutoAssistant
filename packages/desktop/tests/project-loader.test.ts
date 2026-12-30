@@ -324,4 +324,79 @@ describe('project-loader', () => {
     expect(shellLoaded.source).toBe('external')
     expect(shellLoaded.plugin?.id).toBe('ext-override')
   })
+
+  it('loads prebuilt resources/bundled-plugin as bundled mode and respects baa-bundle.json policy', async () => {
+    const resourcesDir = makeTempDir('baa-resources-')
+    const bundledPluginDir = join(resourcesDir, 'bundled-plugin')
+    mkdirSync(bundledPluginDir, { recursive: true })
+    writeFileSync(
+      join(bundledPluginDir, 'project.json'),
+      JSON.stringify({
+        apiVersion: PLUGIN_API_VERSION,
+        sdkVersion: '1.0.0',
+        entry: 'plugin.mjs'
+      }),
+      'utf-8'
+    )
+    writeFileSync(
+      join(bundledPluginDir, 'plugin.mjs'),
+      `export const projectPlugin = {
+        apiVersion: ${PLUGIN_API_VERSION},
+        id: 'prebuilt-bundled',
+        name: 'Prebuilt Bundled App',
+        pipelines: [{ start: { name: 'Start' } }]
+      }\n`,
+      'utf-8'
+    )
+    writeFileSync(
+      join(bundledPluginDir, 'interface.json'),
+      JSON.stringify({
+        interface_version: 2,
+        name: 'prebuilt-bundled',
+        task: [{ name: 'run', entry: 'start' }]
+      }),
+      'utf-8'
+    )
+
+    const extDir = makeTempDir('baa-ext-override-2-')
+    writeFileSync(
+      join(extDir, 'plugin.mjs'),
+      `export const projectPlugin = {
+        apiVersion: ${PLUGIN_API_VERSION},
+        id: 'ext-override-2',
+        pipelines: [{ ext_start: { name: 'External Start' } }]
+      }\n`,
+      'utf-8'
+    )
+
+    // 预构建壳发现 resources/bundled-plugin 时以 bundled 模式加载，且默认忽略外部目录覆盖
+    const blocked = await resolveRuntimeProject({
+      bundledProject: null,
+      allowExternalProject: true,
+      argv: [`--project-dir=${extDir}`],
+      env: {},
+      bundledContext: { resourcesPath: resourcesDir }
+    })
+    expect(blocked.source).toBe('bundled')
+    expect(blocked.isolateUserConfig).toBe(false)
+    expect(blocked.plugin?.id).toBe('prebuilt-bundled')
+    expect(blocked.interfacePath).toBe(join(bundledPluginDir, 'interface.json'))
+    expect(blocked.ignoredExternalProjectDir).toBe(extDir)
+
+    // 显式在 baa-bundle.json 放开外部覆盖策略时允许切换
+    writeFileSync(
+      join(bundledPluginDir, 'baa-bundle.json'),
+      JSON.stringify({ allowExternalProject: true }),
+      'utf-8'
+    )
+    const allowed = await resolveRuntimeProject({
+      bundledProject: null,
+      allowExternalProject: true,
+      argv: [`--project-dir=${extDir}`],
+      env: {},
+      bundledContext: { resourcesPath: resourcesDir }
+    })
+    expect(allowed.source).toBe('external')
+    expect(allowed.plugin?.id).toBe('ext-override-2')
+  })
 })

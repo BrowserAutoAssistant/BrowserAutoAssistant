@@ -4,7 +4,7 @@
 
 ## 独立插件仓库开发（推荐）
 
-开发独立业务插件时，推荐直接基于官方模板仓库 [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template) 创建项目，通过 npm 安装 `@browser-auto-assistant/sdk` 与 `@browser-auto-assistant/cli`，配合 [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases) 提供的预编译 `BAA-Shell` 使用 `baa build`、`baa validate` 与 `baa dev --shell <BAA-Shell路径>` 进行开发调试。
+开发独立业务插件时，推荐直接基于官方模板仓库 [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template) 创建项目，通过 npm 安装 `@browser-auto-assistant/sdk`、`@browser-auto-assistant/desktop` 与 `@browser-auto-assistant/cli`：运行 `pnpm dev` 即可一起编译插件并直接启动本地桌面应用窗口，运行 `pnpm build:win` / `build:mac` / `build:linux` 可直接打包自有品牌的独立桌面安装包。
 
 ## 在主仓内跑通最小示例
 

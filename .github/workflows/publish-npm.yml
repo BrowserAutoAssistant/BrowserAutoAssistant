@@ -80,3 +80,4 @@ jobs:
           publish_pkg packages/sdk
           publish_pkg packages/core
           publish_pkg packages/cli
+          publish_pkg packages/desktop

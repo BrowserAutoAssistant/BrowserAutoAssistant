@@ -66,6 +66,12 @@ export function resolveUserConfigPath(
 /** 约定：interface.json 位于项目根目录（打包后位于 resources 根目录） */
 export const DEFAULT_INTERFACE_RELATIVE_PATH = 'interface.json'
 
+/** 约定：预构建桌面壳打包单业务独立应用时的内置插件目录名 */
+export const BUNDLED_PLUGIN_DIR_NAME = 'bundled-plugin'
+
+/** 可选的打包运行时策略清单文件名（位于 bundled-plugin 目录内） */
+export const BUNDLED_POLICY_FILENAME = 'baa-bundle.json'
+
 export interface BundledProjectSource {
   plugin: ProjectPlugin
   icon?: string
@@ -382,8 +388,35 @@ export function resolveBundledProject(
   }
 }
 
+function findBundledPluginDir(context: ResolveBundledPathsContext = {}): string | null {
+  const candidates = [
+    context.resourcesPath ? join(context.resourcesPath, BUNDLED_PLUGIN_DIR_NAME) : null,
+    context.appPath ? join(context.appPath, BUNDLED_PLUGIN_DIR_NAME) : null,
+    context.mainDir ? join(context.mainDir, '../..', BUNDLED_PLUGIN_DIR_NAME) : null
+  ]
+  for (const dir of candidates) {
+    if (dir && existsSync(join(dir, 'project.json'))) {
+      return dir
+    }
+  }
+  return null
+}
+
+function readBundledAllowExternalPolicy(bundledPluginDir: string): boolean {
+  const policyPath = join(bundledPluginDir, BUNDLED_POLICY_FILENAME)
+  if (!existsSync(policyPath)) {
+    return false
+  }
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(policyPath, 'utf-8'))
+    return isPlainObject(parsed) && parsed.allowExternalProject === true
+  } catch {
+    return false
+  }
+}
+
 /**
- * 按优先级解析运行时项目：外部项目目录 (--project-dir / BAA_PROJECT_DIR) > 内嵌项目 > 纯壳模式。
+ * 按优先级解析运行时项目：外部项目目录 (--project-dir / BAA_PROJECT_DIR) > 内嵌项目（构建期注入或 resources/bundled-plugin）> 纯壳模式。
  * 安全边界：内嵌单业务应用默认禁用外部项目覆盖（allowExternalProject 默认仅纯壳模式为 true），
  * 防止独立打包产物被环境变量或命令行参数注入任意外部代码。
  */
@@ -396,17 +429,41 @@ export async function resolveRuntimeProject(options: {
   cwd?: string
   bundledContext?: ResolveBundledPathsContext
 }): Promise<LoadedProjectRuntime> {
-  const allowExternal = options.allowExternalProject ?? !options.bundledProject
+  const bundledPluginDir = !options.bundledProject
+    ? findBundledPluginDir(options.bundledContext)
+    : null
+
+  const hasBundled = Boolean(options.bundledProject || bundledPluginDir)
+  const allowExternal =
+    options.allowExternalProject !== undefined
+      ? bundledPluginDir
+        ? readBundledAllowExternalPolicy(bundledPluginDir)
+        : options.allowExternalProject
+      : bundledPluginDir
+        ? readBundledAllowExternalPolicy(bundledPluginDir)
+        : !hasBundled
+
   const externalDir = resolveExternalProjectDir(options.argv, options.env, options.cwd)
-  if (externalDir) {
-    if (allowExternal) {
-      return await loadExternalProject(externalDir)
+  if (externalDir && allowExternal) {
+    return await loadExternalProject(externalDir)
+  }
+
+  if (bundledPluginDir) {
+    const loaded = await loadExternalProject(bundledPluginDir)
+    return {
+      ...loaded,
+      source: 'bundled',
+      isolateUserConfig: false,
+      ...(externalDir ? { ignoredExternalProjectDir: externalDir } : {})
     }
-    const bundled = resolveBundledProject(options.bundledProject, options.bundledContext)
+  }
+
+  const bundled = resolveBundledProject(options.bundledProject, options.bundledContext)
+  if (externalDir) {
     return {
       ...bundled,
       ignoredExternalProjectDir: externalDir
     }
   }
-  return resolveBundledProject(options.bundledProject, options.bundledContext)
+  return bundled
 }
