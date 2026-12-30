@@ -4,9 +4,7 @@ Official CLI (`baa`) for developing, building, validating, and packaging [Browse
 
 ## Installation
 
-```bash
-pnpm add -D @browser-auto-assistant/cli @browser-auto-assistant/desktop electron electron-builder
-```
+Distributed as a `.tgz` tarball on [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases). See [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template) for a preconfigured project setup.
 
 ## Commands
 

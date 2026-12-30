@@ -47,7 +47,7 @@ pnpm test:framework          # 仅运行框架包（packages/*）单元测试
 pnpm test:business           # 仅运行业务项目（projects/*）测试
 
 # 构建与交付
-pnpm build:packages          # 构建可发布的 npm 包（sdk / core / cli）
+pnpm build:packages          # 构建用于 GitHub Releases 分发的框架包（sdk / core / cli / desktop）
 pnpm build                   # 构建默认业务项目（projects/<name>/out）
 pnpm build:shell             # 构建零业务的通用桌面壳（packages/desktop/out）
 pnpm build:shell:unpack      # 打包未封装通用桌面壳（packages/desktop/dist）

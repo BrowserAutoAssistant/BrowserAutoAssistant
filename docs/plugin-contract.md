@@ -4,7 +4,7 @@ English | [简体中文](./plugin-contract.zh-CN.md) | [Back to README](../READM
 
 ## Standalone Plugin Repositories (Recommended)
 
-For independent business plugins, create a repository from the official template [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template), install `@browser-auto-assistant/sdk`, `@browser-auto-assistant/desktop`, and `@browser-auto-assistant/cli`, and run `pnpm dev` (compiles the plugin and launches the desktop window locally) or `pnpm build:win` / `build:mac` / `build:linux` (packages a standalone desktop app directly).
+For independent business plugins, create a repository from the official template [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template). The template consumes `@browser-auto-assistant/sdk`, `core`, `desktop`, and `cli` directly from [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases) tarballs (no npm registry required), so you can run `pnpm dev` to compile and launch the desktop window locally or `pnpm build:win` / `build:mac` / `build:linux` to package a standalone desktop app directly.
 
 ## Running the Minimal Example (Inside This Monorepo)
 

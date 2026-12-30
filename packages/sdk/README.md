@@ -4,9 +4,14 @@ Pure authoring SDK and contracts for [BrowserAutoAssistant (BAA)](https://github
 
 ## Installation
 
-```bash
-pnpm add @browser-auto-assistant/sdk
-pnpm add -D playwright-core
+Packages are distributed as `.tgz` tarballs on [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases). The recommended setup is to start from [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template), or reference the pinned release tarball directly in `package.json`:
+
+```json
+{
+  "dependencies": {
+    "@browser-auto-assistant/sdk": "https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases/download/v0.1.0/browser-auto-assistant-sdk-0.1.0.tgz"
+  }
+}
 ```
 
 ## Usage

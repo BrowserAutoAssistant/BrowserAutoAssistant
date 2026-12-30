@@ -2,15 +2,9 @@
 
 Prebuilt generic Electron desktop shell (`main` / `preload` / `renderer`) for [BrowserAutoAssistant (BAA)](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant) projects.
 
-## Usage
+## Installation & Usage
 
-Install alongside `electron` and `@browser-auto-assistant/cli` in your plugin repository:
-
-```bash
-pnpm add -D @browser-auto-assistant/desktop @browser-auto-assistant/cli electron electron-builder
-```
-
-Then run directly with the BAA CLI:
+Distributed as a `.tgz` tarball on [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases) alongside `sdk`, `core`, and `cli`. See [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template) for the complete setup, then run with the BAA CLI:
 
 ```bash
 # Build plugin and launch local Electron desktop window

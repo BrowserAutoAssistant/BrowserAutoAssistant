@@ -4,9 +4,7 @@ Pure Node.js browser automation and workflow runtime engine for [BrowserAutoAssi
 
 ## Installation
 
-```bash
-pnpm add @browser-auto-assistant/core
-```
+Distributed as a `.tgz` tarball on [GitHub Releases](https://github.com/BrowserAutoAssistant/BrowserAutoAssistant/releases). See [BrowserAutoAssistant/baa-plugin-template](https://github.com/BrowserAutoAssistant/baa-plugin-template) for a ready-to-use `package.json` and `pnpm-workspace.yaml` configuration.
 
 ## Entry Points
 

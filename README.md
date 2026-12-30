@@ -47,7 +47,7 @@ pnpm test:framework          # Run framework package (packages/*) unit tests onl
 pnpm test:business           # Run business project (projects/*) tests only
 
 # Build & delivery
-pnpm build:packages          # Build publishable npm packages (sdk / core / cli)
+pnpm build:packages          # Build distributable packages (sdk / core / cli / desktop) for GitHub Releases
 pnpm build                   # Build the default business project (projects/<name>/out)
 pnpm build:shell             # Build the business-free generic desktop shell (packages/desktop/out)
 pnpm build:shell:unpack      # Package an unpacked generic desktop shell (packages/desktop/dist)

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -37,7 +37,7 @@ jobs:
       - name: Run tests
         run: pnpm test
 
-      - name: Build publishable packages
+      - name: Build distributable packages
         run: pnpm build:packages
 
       - name: Build and validate minimal plugin example
@@ -48,7 +48,7 @@ jobs:
       - name: Build generic desktop shell
         run: pnpm build:shell
 
-      - name: Verify packed npm tarballs
+      - name: Verify packed release tarballs
         run: |
           mkdir -p /tmp/baa-pack-verify
           pnpm --filter @browser-auto-assistant/sdk pack --pack-destination /tmp/baa-pack-verify
