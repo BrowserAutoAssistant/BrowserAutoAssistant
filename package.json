@@ -1,6 +1,6 @@
 {
   "name": "baa-workspace",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "BrowserAutoAssistant (BAA) — A browser automation desktop framework and business projects monorepo inspired by MaaFramework, powered by Electron and Playwright",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@browser-auto-assistant/core",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Pure Node.js browser automation and workflow runtime engine for BrowserAutoAssistant (BAA) (zero Electron dependencies)",
   "keywords": [

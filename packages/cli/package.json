@@ -1,6 +1,6 @@
 {
   "name": "@browser-auto-assistant/cli",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Official CLI for building, validating, and developing BrowserAutoAssistant (BAA) plugins",
   "keywords": [

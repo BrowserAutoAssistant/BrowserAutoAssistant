@@ -1,6 +1,6 @@
 {
   "name": "@browser-auto-assistant/desktop",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Prebuilt generic Electron desktop shell for BrowserAutoAssistant (BAA) automation projects",
   "keywords": [
     "browser-auto-assistant",
